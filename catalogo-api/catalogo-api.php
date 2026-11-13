@@ -6,6 +6,7 @@
  * Requires PHP: 7.4
  */
 
+// Salir si se abre el archivo fuera de WordPress.
 if (!defined('ABSPATH')) exit;
 
 /* ------------------------------------------------------------------
@@ -18,13 +19,17 @@ if (!defined('CATALOGO_CERRAR_API_NATIVA')) define('CATALOGO_CERRAR_API_NATIVA',
 // Duración de la caché de respuestas (se invalida sola al guardar).
 if (!defined('CATALOGO_CACHE_TTL'))         define('CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
+// Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
 define('CAT_VERSION', '1.1.0');
+// Namespace de las rutas REST: /wp-json/catalogo/v1/.
 define('CAT_NS', 'catalogo/v1');
+// Tipos de contenido que disparan avisos y entran en /cambios.
 define('CAT_TIPOS', ['bomba', 'marca', 'kit']);
 
 /* ==================================================================
  * 1. SITIOS: claves automáticas
  * ================================================================== */
+// Al guardar una ficha de Sitio, genera su clave API si todavía no tiene.
 add_action('acf/save_post', function ($post_id) {
     if (get_post_type($post_id) !== 'sitio') return;
     if (!get_field('sitio_api_key', $post_id)) {
@@ -32,6 +37,7 @@ add_action('acf/save_post', function ($post_id) {
     }
 }, 20);
 
+// Devuelve los IDs de los sitios publicados (los que tienen la clave activa).
 function cat_sitios_activos() {
     return get_posts(['post_type' => 'sitio', 'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids']);
 }
@@ -39,18 +45,22 @@ function cat_sitios_activos() {
 /* ==================================================================
  * 2. AUTENTICACIÓN: header X-Catalogo-Key
  * ================================================================== */
+// Guarda (o lee) el ID del sitio autenticado durante la petición actual.
 function cat_sitio($set = null) {
     static $sitio = null;
     if ($set !== null) $sitio = (int) $set;
     return $sitio;
 }
 
+// Valida la clave API de la petición y deja registrado qué sitio la hizo.
 function cat_permiso(WP_REST_Request $req) {
+    // Toma la clave del header (o de ?key= si está permitido para pruebas).
     $key = $req->get_header('x-catalogo-key');
     if (!$key && CATALOGO_KEY_EN_URL) $key = $req->get_param('key');
     if (!$key) {
         return new WP_Error('sin_clave', 'Falta el header X-Catalogo-Key.', ['status' => 401]);
     }
+    // Busca un sitio publicado con esa clave.
     $ids = get_posts([
         'post_type' => 'sitio', 'post_status' => 'publish', 'numberposts' => 1, 'fields' => 'ids',
         'meta_key' => 'sitio_api_key', 'meta_value' => sanitize_text_field($key),
@@ -65,34 +75,42 @@ function cat_permiso(WP_REST_Request $req) {
 /* ==================================================================
  * 3. REGLAS DEL SITIO → qué bombas, kits y marcas ve
  * ================================================================== */
+// Convierte un valor de ACF (id, lista o vacío) en una lista de enteros sin ceros.
 function cat_ids($valor) {
     return array_values(array_filter(array_map('intval', (array) $valor)));
 }
 
+// Deja solo los IDs cuyo contenido está publicado.
 function cat_publicados(array $ids) {
     return array_values(array_filter($ids, fn($id) => get_post_status($id) === 'publish'));
 }
 
+// Arma los argumentos de WP_Query para las bombas que un sitio puede ver (según sus reglas).
 function cat_query_bombas($sitio_id, array $extra = []) {
     $args = [
         'post_type' => 'bomba', 'post_status' => 'publish', 'posts_per_page' => -1,
         'orderby' => 'title', 'order' => 'ASC', 'meta_query' => [], 'tax_query' => [],
     ];
+    // Regla de marcas (vacío = todas).
     if ($marcas = cat_ids(get_field('sitio_marcas', $sitio_id))) {
         $args['meta_query'][] = ['key' => 'bomba_marca', 'value' => $marcas, 'compare' => 'IN'];
     }
+    // Regla de categorías (vacío = todas).
     if ($cats = cat_ids(get_field('sitio_categorias', $sitio_id))) {
         $args['tax_query'][] = ['taxonomy' => 'bomba_categoria', 'field' => 'term_id', 'terms' => $cats];
     }
+    // Excepciones puntuales.
     if ($excluir = cat_ids(get_field('sitio_excluir', $sitio_id))) {
         $args['post__not_in'] = $excluir;
     }
+    // Filtros extra de cada endpoint (los de meta/tax se suman a las reglas).
     foreach ($extra as $k => $v) {
         $args[$k] = in_array($k, ['meta_query', 'tax_query'], true) ? array_merge($args[$k], $v) : $v;
     }
     return $args;
 }
 
+// IDs de las bombas visibles para el sitio (se calcula una vez por petición).
 function cat_bombas_visibles($sitio_id) {
     static $memo = [];
     if (!isset($memo[$sitio_id])) {
@@ -101,6 +119,7 @@ function cat_bombas_visibles($sitio_id) {
     return $memo[$sitio_id];
 }
 
+// IDs de los kits visibles: los de las bombas visibles, publicados y ordenados por código.
 function cat_kits_visibles($sitio_id) {
     $kits = [];
     foreach (cat_bombas_visibles($sitio_id) as $b) {
@@ -111,6 +130,7 @@ function cat_kits_visibles($sitio_id) {
     return $kits;
 }
 
+// IDs de las marcas visibles: las de las bombas visibles, publicadas y ordenadas por nombre.
 function cat_marcas_visibles($sitio_id) {
     $marcas = [];
     foreach (cat_bombas_visibles($sitio_id) as $b) $marcas[] = (int) get_field('bomba_marca', $b);
@@ -122,16 +142,19 @@ function cat_marcas_visibles($sitio_id) {
 /* ==================================================================
  * 4. FORMATO DE LAS RESPUESTAS
  * ================================================================== */
+// Slug de un contenido (usa el slug deseado si el post aún no tiene uno definitivo).
 function cat_slug($id) {
     return get_post_meta($id, '_wp_desired_post_slug', true) ?: get_post_field('post_name', $id);
 }
 
+// Lista de términos de una taxonomía como [{slug, titulo}].
 function cat_terminos($post_id, $tax) {
     $terms = get_the_terms($post_id, $tax);
     if (!$terms || is_wp_error($terms)) return [];
     return array_map(fn($t) => ['slug' => $t->slug, 'titulo' => $t->name], $terms);
 }
 
+// Datos básicos de una marca (id, slug, nombre y primer logo).
 function cat_marca_resumen($id) {
     if (!$id) return null;
     $logos = array_values(array_filter(array_column((array) get_field('marca_logo', $id), 'imagen')));
@@ -143,6 +166,7 @@ function cat_marca_resumen($id) {
     ];
 }
 
+// Foto de la bomba: la marcada como principal o, si no hay, la primera de la galería.
 function cat_bomba_foto(array $galeria) {
     foreach ($galeria as $f) {
         if (!empty($f['bomba_imagen_principal']) && !empty($f['bomba_galeria_imagen'])) return $f['bomba_galeria_imagen'];
@@ -150,6 +174,7 @@ function cat_bomba_foto(array $galeria) {
     return $galeria[0]['bomba_galeria_imagen'] ?? null;
 }
 
+// Resumen de una bomba (el que se entrega en los listados).
 function cat_bomba_resumen($id) {
     return [
         'id'                 => (int) $id,
@@ -164,6 +189,7 @@ function cat_bomba_resumen($id) {
     ];
 }
 
+// Resumen de un kit (el que se entrega en los listados).
 function cat_kit_resumen($id) {
     return [
         'id'              => (int) $id,
@@ -176,10 +202,12 @@ function cat_kit_resumen($id) {
     ];
 }
 
+// Ficha completa de una bomba: resumen + galería, especificaciones, secciones, kits y equivalentes.
 function cat_bomba_completa($id) {
     $d    = cat_bomba_resumen($id);
     $kits = cat_publicados(cat_ids(get_field('bomba_kits', $id)));
 
+    // Galería de imágenes con sus botones.
     $d['bomba_galeria'] = array_map(fn($f) => [
         'imagen'      => $f['bomba_galeria_imagen'] ?? null,
         'titulo'      => (string) ($f['bomba_galeria_titulo'] ?? ''),
@@ -212,6 +240,7 @@ function cat_bomba_completa($id) {
         ], (array) ($s['imagenes'] ?? [])),
     ], (array) get_field('bomba_tabs_rep', $id));
 
+    // Kits relacionados y bombas equivalentes (solo las publicadas).
     $d['bomba_kits']         = array_map('cat_kit_resumen', $kits);
     $d['bomba_equivalentes'] = array_map(
         fn($e) => ['slug' => cat_slug($e), 'bomba_titulo' => get_the_title($e)],
@@ -223,6 +252,7 @@ function cat_bomba_completa($id) {
 /* ==================================================================
  * 5. CACHÉ: se invalida entera al guardar cualquier dato del catálogo
  * ================================================================== */
+// Devuelve el resultado guardado en caché o lo calcula con $fn y lo guarda (por sitio + ruta).
 function cat_cache($clave, callable $fn) {
     $ver = (int) get_option('catalogo_cache_ver', 1);
     $k   = 'cat_' . md5(CAT_VERSION . '|' . $ver . '|' . cat_sitio() . '|' . $clave);
@@ -233,6 +263,7 @@ function cat_cache($clave, callable $fn) {
     return $v;
 }
 
+// Invalida toda la caché subiendo el número de versión que forma parte de la clave.
 function cat_cache_limpiar() {
     update_option('catalogo_cache_ver', (int) get_option('catalogo_cache_ver', 1) + 1, false);
 }
@@ -240,11 +271,13 @@ function cat_cache_limpiar() {
 /* ==================================================================
  * 6. ENDPOINTS
  * ================================================================== */
+// Registra una ruta GET protegida por clave, con caché opcional y cabecera Cache-Control.
 function cat_ruta($ruta, callable $fn, $cachear = true) {
     register_rest_route(CAT_NS, $ruta, [
         'methods'             => 'GET',
         'permission_callback' => 'cat_permiso',
         'callback'            => function (WP_REST_Request $req) use ($ruta, $fn, $cachear) {
+            // La clave de caché incluye la ruta, sus parámetros y los de la consulta (sin ?key=).
             $p = $req->get_query_params();
             unset($p['key']);
             ksort($p);
@@ -258,6 +291,7 @@ function cat_ruta($ruta, callable $fn, $cachear = true) {
     ]);
 }
 
+// Registra todas las rutas del catálogo cuando WordPress inicia la API REST.
 add_action('rest_api_init', function () {
 
     // Diagnóstico: confirma que la clave funciona y qué ve el sitio.
@@ -283,9 +317,11 @@ add_action('rest_api_init', function () {
     // Listado de bombas: ?categoria=metalicas&marca=fta-pump
     cat_ruta('/bombas', function (WP_REST_Request $req) {
         $extra = ['fields' => 'ids'];
+        // Filtro opcional por categoría (slug).
         if ($c = $req->get_param('categoria')) {
             $extra['tax_query'] = [['taxonomy' => 'bomba_categoria', 'field' => 'slug', 'terms' => sanitize_title($c)]];
         }
+        // Filtro opcional por marca (slug); si no existe, no devuelve nada.
         if ($m = $req->get_param('marca')) {
             $marca = get_page_by_path(sanitize_title($m), OBJECT, 'marca');
             $extra['meta_query'] = [['key' => 'bomba_marca', 'value' => $marca ? $marca->ID : -1]];
@@ -303,14 +339,17 @@ add_action('rest_api_init', function () {
     // Kits de las bombas visibles: ?buscar=476-194&categoria=humedos
     cat_ruta('/kits', function (WP_REST_Request $req) {
         $kits = cat_kits_visibles(cat_sitio());
+        // Búsqueda por código ignorando espacios, puntos, guiones y mayúsculas.
         if ($b = $req->get_param('buscar')) {
             $norm = fn($s) => strtolower(preg_replace('/[\s\.\-_]+/', '', $s));
             $q    = $norm($b);
             $kits = array_filter($kits, fn($k) => strpos($norm(get_the_title($k)), $q) !== false);
         }
+        // Filtro por categoría de kit (slug).
         if ($c = $req->get_param('categoria')) {
             $kits = array_filter($kits, fn($k) => has_term(sanitize_title($c), 'kit_categoria', $k));
         }
+        // Filtro por marca (slug).
         if ($m = $req->get_param('marca')) {
             $marca = get_page_by_path(sanitize_title($m), OBJECT, 'marca');
             $kits  = array_filter($kits, fn($k) => $marca && in_array($marca->ID, cat_ids(get_field('kit_marcas', $k)), true));
@@ -322,12 +361,14 @@ add_action('rest_api_init', function () {
     cat_ruta('/kits/(?P<slug>[a-zA-Z0-9_\-\.]+)', function (WP_REST_Request $req) {
         $kit = get_page_by_path(sanitize_title($req['slug']), OBJECT, 'kit');
         $s   = cat_sitio();
+        // 404 si no existe o el sitio no lo ve.
         if (!$kit || !in_array($kit->ID, cat_kits_visibles($s), true)) {
             return new WP_Error('no_encontrado', 'Kit no encontrado.', ['status' => 404]);
         }
         $d = cat_kit_resumen($kit->ID);
         $d['kit_detalles'] = (string) get_field('kit_detalles', $kit->ID);
         $d['kit_marcas']   = array_map('cat_marca_resumen', cat_publicados(cat_ids(get_field('kit_marcas', $kit->ID))));
+        // Solo las bombas del kit que este sitio puede ver.
         $d['kit_bombas']   = array_values(array_map('cat_bomba_resumen',
             array_intersect(cat_ids(get_field('kit_bombas', $kit->ID)), cat_bombas_visibles($s))));
         return $d;
@@ -347,6 +388,7 @@ add_action('rest_api_init', function () {
     cat_ruta('/marcas/(?P<slug>[a-zA-Z0-9_\-]+)', function (WP_REST_Request $req) {
         $marca = get_page_by_path(sanitize_title($req['slug']), OBJECT, 'marca');
         $s     = cat_sitio();
+        // 404 si no existe o el sitio no la ve.
         if (!$marca || !in_array($marca->ID, cat_marcas_visibles($s), true)) {
             return new WP_Error('no_encontrada', 'Marca no encontrada.', ['status' => 404]);
         }
@@ -358,6 +400,7 @@ add_action('rest_api_init', function () {
         $d['marca_enlace_fabricante'] = (string) get_field('marca_enlace_fabricante', $id);
         $d['marca_relacion']          = array_map('get_the_title', cat_publicados(cat_ids(get_field('marca_relacion', $id))));
         $d['bomba_categoria']         = cat_terminos($id, 'bomba_categoria');
+        // Bombas y kits de la marca que este sitio puede ver.
         $d['bombas'] = array_map('cat_bomba_resumen',
             get_posts(cat_query_bombas($s, ['fields' => 'ids', 'meta_query' => [['key' => 'bomba_marca', 'value' => $id]]])));
         $d['kits'] = array_values(array_map('cat_kit_resumen',
@@ -367,6 +410,7 @@ add_action('rest_api_init', function () {
 
     // Categorías de bomba y de kit
     cat_ruta('/categorias', function () {
+        // Formatea los términos de una taxonomía (la foto solo existe en las de bomba).
         $fmt = function ($tax, $con_foto) {
             $terms = get_terms(['taxonomy' => $tax, 'hide_empty' => false]);
             if (is_wp_error($terms)) return [];
@@ -385,6 +429,7 @@ add_action('rest_api_init', function () {
     cat_ruta('/cambios', function (WP_REST_Request $req) {
         $desde = strtotime((string) $req->get_param('desde'));
         if (!$desde) return new WP_Error('desde_invalido', 'Indica ?desde= con una fecha ISO.', ['status' => 400]);
+        // Contenidos modificados desde esa fecha, en cualquier estado.
         $ids = get_posts([
             'post_type' => CAT_TIPOS, 'posts_per_page' => -1, 'fields' => 'ids',
             'post_status' => ['publish', 'draft', 'pending', 'private', 'future', 'trash'],
@@ -395,9 +440,11 @@ add_action('rest_api_init', function () {
             'accion' => get_post_status($id) === 'publish' ? 'actualizado' : 'retirado',
             'updated_at' => get_post_modified_time('c', true, $id),
         ], $ids);
+        // Se suman los borrados definitivos, que ya no existen para consultarlos.
         foreach ((array) get_option('catalogo_borrados', []) as $b) {
             if (strtotime($b['updated_at']) > $desde) $out[] = $b;
         }
+        // Y el cambio de reglas de la propia ficha del sitio.
         if (get_post_modified_time('U', true, cat_sitio()) > $desde) {
             $out[] = ['tipo' => 'sitio', 'id' => cat_sitio(), 'slug' => '', 'accion' => 'reglas', 'updated_at' => get_post_modified_time('c', true, cat_sitio())];
         }
@@ -408,13 +455,16 @@ add_action('rest_api_init', function () {
 /* ==================================================================
  * 7. AVISOS (WEBHOOKS)
  * ================================================================== */
+// Arma el contenido de un aviso: qué cambió, de qué contenido y cuándo.
 function cat_payload($post, $accion) {
     return ['tipo' => $post->post_type, 'id' => (int) $post->ID, 'slug' => cat_slug($post->ID),
             'accion' => $accion, 'updated_at' => gmdate('c')];
 }
 
+// Encola un aviso para cada sitio que tenga webhook (una sola vez por petición y cambio).
 function cat_avisar(array $sitios, array $payload) {
     static $hecho = [];
+    // Evita encolar el mismo aviso varias veces si WordPress guarda el post más de una vez.
     $firma = $payload['tipo'] . $payload['id'] . $payload['accion'];
     if (isset($hecho[$firma])) return;
     $hecho[$firma] = true;
@@ -425,6 +475,7 @@ function cat_avisar(array $sitios, array $payload) {
     }
 }
 
+// Envía el aviso por POST firmado (HMAC-SHA256 con la clave del sitio) y anota el resultado.
 function cat_enviar_webhook($sitio_id, array $payload) {
     $url = get_field('sitio_webhook_url', $sitio_id);
     if (!$url) return 'sin URL de webhook';
@@ -439,11 +490,13 @@ function cat_enviar_webhook($sitio_id, array $payload) {
     ]);
     $code  = is_wp_error($res) ? 0 : (int) wp_remote_retrieve_response_code($res);
     $texto = $code ? "HTTP $code" : 'error: ' . $res->get_error_message();
+    // Guarda el resultado para mostrarlo como "Último aviso" en la ficha del sitio.
     update_post_meta($sitio_id, '_catalogo_ultimo_webhook',
         wp_date('Y-m-d H:i') . " · {$payload['tipo']} {$payload['accion']} · $texto");
     return $texto;
 }
 
+// Tarea de WP-Cron que envía el aviso y, si falla, lo reintenta (hasta 3 intentos, cada 5 y 10 min).
 add_action('catalogo_webhook', function ($sitio_id, $payload, $intento) {
     if (get_post_status($sitio_id) !== 'publish') return;
     $r = cat_enviar_webhook($sitio_id, $payload);
@@ -455,13 +508,16 @@ add_action('catalogo_webhook', function ($sitio_id, $payload, $intento) {
 
 // Guardar, publicar, despublicar, papelera, restaurar (después de que ACF guarda: prioridad 99)
 add_action('save_post', function ($id, $post) {
+    // Ignora revisiones, autoguardados y borradores automáticos.
     if (wp_is_post_revision($id) || wp_is_post_autosave($id) || $post->post_status === 'auto-draft') return;
+    // Un Sitio publicado avisa solo a sí mismo que cambiaron sus reglas.
     if ($post->post_type === 'sitio') {
         cat_cache_limpiar();
         if ($post->post_status === 'publish') cat_avisar([$id], cat_payload($post, 'reglas'));
         return;
     }
     if (!in_array($post->post_type, CAT_TIPOS, true)) return;
+    // Bomba, marca o kit: limpia la caché y avisa a todos los sitios activos.
     cat_cache_limpiar();
     cat_avisar(cat_sitios_activos(), cat_payload($post, $post->post_status === 'publish' ? 'actualizado' : 'retirado'));
 }, 99, 2);
@@ -471,13 +527,14 @@ add_action('before_delete_post', function ($id) {
     $post = get_post($id);
     if (!$post || !in_array($post->post_type, CAT_TIPOS, true)) return;
     $p = cat_payload($post, 'retirado');
+    // Anota el borrado (máx. 500) para que /cambios pueda informarlo después.
     $log = array_slice(array_merge([$p], (array) get_option('catalogo_borrados', [])), 0, 500);
     update_option('catalogo_borrados', $log, false);
     cat_cache_limpiar();
     cat_avisar(cat_sitios_activos(), $p);
 });
 
-// Categorías
+// Categorías: al crear, editar o borrar un término, limpia la caché y avisa a los sitios.
 foreach (['bomba_categoria', 'kit_categoria'] as $tax) {
     foreach (['created_', 'edited_', 'delete_'] as $ev) {
         add_action($ev . $tax, function ($term_id) use ($tax) {
@@ -491,11 +548,13 @@ foreach (['bomba_categoria', 'kit_categoria'] as $tax) {
 /* ==================================================================
  * 8. VALIDACIÓN: el código del kit (título) no se repite
  * ================================================================== */
+// Si el código de un kit ya existe en otro kit, lo deja como borrador y avisa en el panel.
 add_filter('wp_insert_post_data', function ($data, $postarr) {
     if ($data['post_type'] !== 'kit' || in_array($data['post_status'], ['auto-draft', 'trash', 'draft'], true)) return $data;
     $codigo = trim(wp_unslash($data['post_title']));
     if ($codigo === '') return $data;
     global $wpdb;
+    // Busca otro kit (distinto de este) con el mismo título.
     $dup = $wpdb->get_var($wpdb->prepare(
         "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'kit' AND post_status NOT IN ('trash','auto-draft','inherit')
          AND post_title = %s AND ID <> %d LIMIT 1", $codigo, (int) ($postarr['ID'] ?? 0)));
@@ -509,6 +568,7 @@ add_filter('wp_insert_post_data', function ($data, $postarr) {
 /* ==================================================================
  * 9. API NATIVA CERRADA para el público
  * ================================================================== */
+// Rechaza las rutas nativas de WordPress de estos contenidos a quien no pueda editar.
 add_filter('rest_pre_dispatch', function ($res, $server, $req) {
     if (!CATALOGO_CERRAR_API_NATIVA || current_user_can('edit_posts')) return $res;
     if (preg_match('#^/wp/v2/(bomba|marca|kit|sitio|bomba_categoria|kit_categoria)(/|$)#', $req->get_route())) {
@@ -520,10 +580,12 @@ add_filter('rest_pre_dispatch', function ($res, $server, $req) {
 /* ==================================================================
  * 10. PANEL: caja de pruebas en cada Sitio + avisos
  * ================================================================== */
+// Guarda un mensaje para mostrarlo una vez en el panel al usuario actual.
 function cat_aviso_admin($tipo, $msg) {
     set_transient('catalogo_aviso_' . get_current_user_id(), [$tipo, $msg], 60);
 }
 
+// Muestra (y borra) el mensaje pendiente del usuario en el panel de administración.
 add_action('admin_notices', function () {
     $k = 'catalogo_aviso_' . get_current_user_id();
     if ($a = get_transient($k)) {
@@ -532,19 +594,24 @@ add_action('admin_notices', function () {
     }
 });
 
+// Caja lateral "Conexión y pruebas" en la ficha de cada Sitio.
 add_action('add_meta_boxes_sitio', function () {
     add_meta_box('catalogo_pruebas', 'Conexión y pruebas', function ($post) {
         $key = get_field('sitio_api_key', $post->ID);
         if (!$key) { echo '<p>Publica el sitio para generar su clave.</p>'; return; }
+        // URL base de la API y comando curl listo para probar.
         $base = rest_url(CAT_NS . '/');
         echo '<p><strong>Base de la API</strong><br><code style="word-break:break-all">' . esc_html($base) . '</code></p>';
         echo '<p><strong>Prueba con curl</strong><br><code style="word-break:break-all">'
            . esc_html('curl -H "X-Catalogo-Key: ' . $key . '" ' . $base . 'estado') . '</code></p>';
+        // Enlace para abrir /estado en el navegador (solo si se permite ?key=).
         if (CATALOGO_KEY_EN_URL) {
             echo '<p><a href="' . esc_url(add_query_arg('key', $key, $base . 'estado')) . '" target="_blank">Abrir /estado en el navegador</a></p>';
         }
+        // Resultado del último aviso enviado a este sitio.
         $ultimo = get_post_meta($post->ID, '_catalogo_ultimo_webhook', true);
         echo '<p><strong>Último aviso</strong><br>' . esc_html($ultimo ?: 'Ninguno todavía') . '</p>';
+        // Botón de aviso de prueba (solo si el sitio tiene webhook).
         if (get_field('sitio_webhook_url', $post->ID)) {
             $url = wp_nonce_url(admin_url('admin-post.php?action=catalogo_probar_webhook&sitio=' . $post->ID), 'catalogo_probar_' . $post->ID);
             echo '<p><a class="button" href="' . esc_url($url) . '">Enviar aviso de prueba</a></p>';
@@ -552,6 +619,7 @@ add_action('add_meta_boxes_sitio', function () {
     }, 'sitio', 'side');
 });
 
+// Acción del botón "Enviar aviso de prueba": envía el aviso y vuelve a la ficha con el resultado.
 add_action('admin_post_catalogo_probar_webhook', function () {
     $id = (int) ($_GET['sitio'] ?? 0);
     check_admin_referer('catalogo_probar_' . $id);
