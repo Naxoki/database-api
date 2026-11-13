@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/catalogo/v1/
- * Version: 1.1.0
+ * Version: 1.1.1
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('CATALOGO_CERRAR_API_NATIVA')) define('CATALOGO_CERRAR_API_NATIVA',
 if (!defined('CATALOGO_CACHE_TTL'))         define('CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('CAT_VERSION', '1.1.0');
+define('CAT_VERSION', '1.1.1');
 // Namespace de las rutas REST: /wp-json/catalogo/v1/.
 define('CAT_NS', 'catalogo/v1');
 // Tipos de contenido que disparan avisos y entran en /cambios.
@@ -461,16 +461,42 @@ function cat_payload($post, $accion) {
             'accion' => $accion, 'updated_at' => gmdate('c')];
 }
 
-// Encola un aviso para cada sitio que tenga webhook (una sola vez por petición y cambio).
+// Lista de avisos pendientes de esta petición: cat_cola() la lee, cat_cola($item) agrega, cat_cola(null, true) la vacía.
+function cat_cola($item = null, $vaciar = false) {
+    static $cola = [];
+    if ($vaciar) { $c = $cola; $cola = []; return $c; }
+    if ($item !== null) $cola[] = $item;
+    return $cola;
+}
+
+// Pone en la cola de esta petición un aviso para cada sitio que tenga webhook (una sola vez por cambio).
 function cat_avisar(array $sitios, array $payload) {
     static $hecho = [];
-    // Evita encolar el mismo aviso varias veces si WordPress guarda el post más de una vez.
+    // Evita repetir el mismo aviso si WordPress guarda el post más de una vez.
     $firma = $payload['tipo'] . $payload['id'] . $payload['accion'];
     if (isset($hecho[$firma])) return;
     $hecho[$firma] = true;
     foreach ($sitios as $s) {
-        if (get_field('sitio_webhook_url', $s)) {
-            wp_schedule_single_event(time(), 'catalogo_webhook', [(int) $s, $payload, 1]);
+        if (get_field('sitio_webhook_url', $s)) cat_cola([(int) $s, $payload]);
+    }
+    // La cola se envía al terminar la petición (se registra una sola vez).
+    if (!has_action('shutdown', 'cat_enviar_cola')) add_action('shutdown', 'cat_enviar_cola', 5);
+}
+
+// Envía los avisos en cola al terminar la petición, sin depender de WP-Cron; si uno falla, programa el reintento.
+function cat_enviar_cola() {
+    $cola = cat_cola(null, true);
+    if (!$cola) return;
+    // Responde al navegador primero (si el servidor lo permite) para no hacer esperar al editor.
+    ignore_user_abort(true);
+    if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+    elseif (function_exists('litespeed_finish_request')) litespeed_finish_request();
+    foreach ($cola as $item) {
+        [$sitio, $payload] = $item;
+        $r = cat_enviar_webhook($sitio, $payload);
+        // Si falla, el reintento 2 sale por WP-Cron a los 5 min (el 3 a los 10 min).
+        if (strpos($r, 'HTTP 2') !== 0) {
+            wp_schedule_single_event(time() + 300, 'catalogo_webhook', [$sitio, $payload, 2]);
         }
     }
 }
@@ -496,7 +522,7 @@ function cat_enviar_webhook($sitio_id, array $payload) {
     return $texto;
 }
 
-// Tarea de WP-Cron que envía el aviso y, si falla, lo reintenta (hasta 3 intentos, cada 5 y 10 min).
+// Tarea de WP-Cron solo para REINTENTOS: reenvía el aviso fallido (intentos 2 y 3, a los 5 y 10 min).
 add_action('catalogo_webhook', function ($sitio_id, $payload, $intento) {
     if (get_post_status($sitio_id) !== 'publish') return;
     $r = cat_enviar_webhook($sitio_id, $payload);
