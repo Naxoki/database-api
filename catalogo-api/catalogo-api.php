@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/catalogo/v1/
- * Version: 1.1.1
+ * Version: 1.3.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,11 @@ if (!defined('CATALOGO_CERRAR_API_NATIVA')) define('CATALOGO_CERRAR_API_NATIVA',
 if (!defined('CATALOGO_CACHE_TTL'))         define('CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('CAT_VERSION', '1.1.1');
+define('CAT_VERSION', '1.3.0');
+// Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
+define('CAT_IDIOMAS', ['es', 'en']);
+// Idioma base: respaldo cuando falta una traducción.
+define('CAT_IDIOMA_BASE', 'es');
 // Namespace de las rutas REST: /wp-json/catalogo/v1/.
 define('CAT_NS', 'catalogo/v1');
 // Tipos de contenido que disparan avisos y entran en /cambios.
@@ -140,6 +144,62 @@ function cat_marcas_visibles($sitio_id) {
 }
 
 /* ==================================================================
+ * 3B. IDIOMAS: ?idioma=es|en, con idioma por defecto por sitio
+ * ================================================================== */
+// Guarda (o lee) el idioma resuelto de la petición actual.
+function cat_idioma($set = null) {
+    static $idioma = CAT_IDIOMA_BASE;
+    if ($set !== null) $idioma = $set;
+    return $idioma;
+}
+
+// Idiomas que el sitio puede usar (campo sitio_idiomas); si no está definido, solo el base.
+function cat_idiomas_sitio($sitio_id) {
+    $p = array_values(array_intersect(CAT_IDIOMAS, array_map('strval', (array) get_field('sitio_idiomas', $sitio_id))));
+    return $p ?: [CAT_IDIOMA_BASE];
+}
+
+// Idioma por defecto del sitio; si no es uno de los permitidos, el primero de los permitidos.
+function cat_idioma_defecto($sitio_id) {
+    $permitidos = cat_idiomas_sitio($sitio_id);
+    $d = (string) get_field('sitio_idioma_defecto', $sitio_id);
+    return in_array($d, $permitidos, true) ? $d : $permitidos[0];
+}
+
+// Idioma efectivo: el pedido en ?idioma= si el sitio lo permite; si no, el del sitio (sin error).
+function cat_resolver_idioma($sitio_id, $pedido) {
+    $pedido = sanitize_key((string) $pedido);
+    return in_array($pedido, cat_idiomas_sitio($sitio_id), true) ? $pedido : cat_idioma_defecto($sitio_id);
+}
+
+// Indica si un valor de ACF está vacío (null, false o texto en blanco).
+function cat_vacio($v) {
+    return $v === null || $v === false || trim((string) (is_array($v) ? '' : $v)) === '';
+}
+
+// Lee un campo traducible de un post o término: campo_{idioma}, con respaldo al idioma base.
+function cat_campo($base, $origen) {
+    $i = cat_idioma();
+    $v = get_field($base . '_' . $i, $origen);
+    if (cat_vacio($v) && $i !== CAT_IDIOMA_BASE) $v = get_field($base . '_' . CAT_IDIOMA_BASE, $origen);
+    return $v;
+}
+
+// Lee un subcampo traducible de una fila de repeater: base_{idioma}, con respaldo al idioma base.
+function cat_fila(array $fila, $base) {
+    $i = cat_idioma();
+    $v = $fila[$base . '_' . $i] ?? '';
+    if (cat_vacio($v) && $i !== CAT_IDIOMA_BASE) $v = $fila[$base . '_' . CAT_IDIOMA_BASE] ?? '';
+    return $v;
+}
+
+// Texto traducido de un término (campo {taxonomía}_{campo}_{idioma}); si no hay, usa el nombre/descripción nativos.
+function cat_termino_texto($t, $campo, $nativo) {
+    $v = cat_campo($t->taxonomy . '_' . $campo, $t);
+    return cat_vacio($v) ? (string) $nativo : (string) $v;
+}
+
+/* ==================================================================
  * 4. FORMATO DE LAS RESPUESTAS
  * ================================================================== */
 // Slug de un contenido (usa el slug deseado si el post aún no tiene uno definitivo).
@@ -147,11 +207,11 @@ function cat_slug($id) {
     return get_post_meta($id, '_wp_desired_post_slug', true) ?: get_post_field('post_name', $id);
 }
 
-// Lista de términos de una taxonomía como [{slug, titulo}].
+// Lista de términos de una taxonomía como [{slug, titulo}] (título en el idioma de la petición).
 function cat_terminos($post_id, $tax) {
     $terms = get_the_terms($post_id, $tax);
     if (!$terms || is_wp_error($terms)) return [];
-    return array_map(fn($t) => ['slug' => $t->slug, 'titulo' => $t->name], $terms);
+    return array_map(fn($t) => ['slug' => $t->slug, 'titulo' => cat_termino_texto($t, 'titulo', $t->name)], $terms);
 }
 
 // Datos básicos de una marca (id, slug, nombre y primer logo).
@@ -164,6 +224,13 @@ function cat_marca_resumen($id) {
         'marca_titulo' => get_the_title($id),
         'marca_logo'   => $logos[0] ?? null,
     ];
+}
+
+// URL de un campo de imagen o archivo (acepta URL, array de ACF o ID de adjunto).
+function cat_url_archivo($v) {
+    if (is_array($v)) return (string) ($v['url'] ?? '');
+    if (is_numeric($v) && $v) return (string) wp_get_attachment_url((int) $v);
+    return (string) $v;
 }
 
 // Foto de la bomba: la marcada como principal o, si no hay, la primera de la galería.
@@ -180,8 +247,8 @@ function cat_bomba_resumen($id) {
         'id'                 => (int) $id,
         'slug'               => cat_slug($id),
         'bomba_titulo'       => get_the_title($id),
-        'bomba_titulo_corto' => (string) get_field('bomba_titulo_corto', $id),
-        'bomba_titulo_largo' => (string) get_field('bomba_titulo_largo', $id),
+        'bomba_titulo_corto' => (string) cat_campo('bomba_titulo_corto', $id),
+        'bomba_titulo_largo' => (string) cat_campo('bomba_titulo_largo', $id),
         'bomba_foto'         => cat_bomba_foto((array) get_field('bomba_galeria', $id)),
         'bomba_marca'        => cat_marca_resumen((int) get_field('bomba_marca', $id)),
         'bomba_categoria'    => cat_terminos($id, 'bomba_categoria'),
@@ -195,7 +262,7 @@ function cat_kit_resumen($id) {
         'id'              => (int) $id,
         'slug'            => cat_slug($id),
         'kit_codigo'      => get_the_title($id),
-        'kit_descripcion' => (string) get_field('kit_descripcion', $id),
+        'kit_descripcion' => (string) cat_campo('kit_descripcion', $id),
         'kit_imagen'      => get_field('kit_imagen', $id) ?: null,
         'kit_categoria'   => cat_terminos($id, 'kit_categoria'),
         'updated_at'      => get_post_modified_time('c', true, $id),
@@ -206,15 +273,16 @@ function cat_kit_resumen($id) {
 function cat_bomba_completa($id) {
     $d    = cat_bomba_resumen($id);
     $kits = cat_publicados(cat_ids(get_field('bomba_kits', $id)));
+    $d['idioma'] = cat_idioma();   // idioma aplicado a los textos de esta ficha
 
-    // Galería de imágenes con sus botones.
+    // Galería de imágenes con sus botones (textos en el idioma de la petición).
     $d['bomba_galeria'] = array_map(fn($f) => [
         'imagen'      => $f['bomba_galeria_imagen'] ?? null,
-        'titulo'      => (string) ($f['bomba_galeria_titulo'] ?? ''),
-        'descripcion' => (string) ($f['bomba_galeria_descripcion'] ?? ''),
+        'titulo'      => (string) cat_fila($f, 'bomba_galeria_titulo'),
+        'descripcion' => (string) cat_fila($f, 'bomba_galeria_descripcion'),
         'principal'   => !empty($f['bomba_imagen_principal']),
         'botones'     => array_values(array_map(fn($b) => [
-            'titulo' => (string) ($b['bomba_galeria_boton_titulo'] ?? ''),
+            'titulo' => (string) cat_fila($b, 'bomba_galeria_boton_titulo'),
             'enlace' => (string) ($b['bomba_galeria_boton_enlace'] ?? ''),
         ], (array) ($f['bomba_galeria_botones'] ?? []))),
     ], (array) get_field('bomba_galeria', $id));
@@ -222,23 +290,30 @@ function cat_bomba_completa($id) {
     // Especificaciones: acepta el nombre recomendado o el actual ("grupos")
     $grupos = get_field('bomba_especificaciones', $id) ?: get_field('grupos', $id);
     $d['bomba_especificaciones'] = array_map(fn($g) => [
-        'titulo' => (string) ($g['variante'] ?? ''),
+        'titulo' => (string) cat_fila($g, 'variante'),
         'items'  => array_map(fn($i) => [
-            'etiqueta' => (string) ($i['etiqueta'] ?? ''),
-            'valor'    => (string) ($i['valor'] ?? ''),
+            'etiqueta' => (string) cat_fila($i, 'etiqueta'),
+            'valor'    => (string) cat_fila($i, 'valor'),
         ], (array) ($g['items'] ?? [])),
-        'nota'   => (string) ($g['nota'] ?? ''),
+        'nota'   => (string) cat_fila($g, 'nota'),
     ], (array) $grupos);
 
     // Secciones de imágenes (Curva, Explotado, Repuestos, Dimensiones...)
     $d['bomba_secciones'] = array_map(fn($s) => [
-        'titulo'   => (string) ($s['titulo_seccion'] ?? ''),
+        'titulo'   => (string) cat_fila($s, 'titulo_seccion'),
         'imagenes' => array_map(fn($i) => [
             'imagen'      => $i['imagen'] ?? null,
-            'titulo'      => (string) ($i['titulo'] ?? ''),
-            'descripcion' => (string) ($i['descripcion'] ?? ''),
+            'titulo'      => (string) cat_fila($i, 'titulo'),
+            'descripcion' => (string) cat_fila($i, 'descripcion'),
         ], (array) ($s['imagenes'] ?? [])),
     ], (array) get_field('bomba_tabs_rep', $id));
+
+    // Documentos descargables (fichas técnicas, manuales...): solo las filas que tienen archivo.
+    $d['bomba_documentos'] = array_values(array_filter(array_map(fn($f) => [
+        'titulo'  => (string) cat_fila($f, 'bomba_documento_titulo'),
+        'imagen'  => cat_url_archivo($f['bomba_documento_imagen'] ?? '') ?: null,
+        'archivo' => cat_url_archivo($f['bomba_documento_archivo'] ?? ''),
+    ], (array) get_field('bomba_documentos', $id)), fn($x) => $x['archivo'] !== ''));
 
     // Kits relacionados y bombas equivalentes (solo las publicadas).
     $d['bomba_kits']         = array_map('cat_kit_resumen', $kits);
@@ -277,15 +352,18 @@ function cat_ruta($ruta, callable $fn, $cachear = true) {
         'methods'             => 'GET',
         'permission_callback' => 'cat_permiso',
         'callback'            => function (WP_REST_Request $req) use ($ruta, $fn, $cachear) {
-            // La clave de caché incluye la ruta, sus parámetros y los de la consulta (sin ?key=).
+            // Resuelve el idioma de la petición (?idioma= o el del sitio) antes de armar la respuesta.
+            $idioma = cat_idioma(cat_resolver_idioma(cat_sitio(), $req->get_param('idioma')));
+            // La clave de caché incluye la ruta, el idioma ya resuelto y los demás parámetros (sin ?key= ni ?idioma=).
             $p = $req->get_query_params();
-            unset($p['key']);
+            unset($p['key'], $p['idioma']);
             ksort($p);
-            $clave = $ruta . wp_json_encode($req->get_url_params()) . wp_json_encode($p);
+            $clave = $ruta . '|' . $idioma . '|' . wp_json_encode($req->get_url_params()) . wp_json_encode($p);
             $data  = $cachear ? cat_cache($clave, fn() => $fn($req)) : $fn($req);
             if (is_wp_error($data)) return $data;
             $res = rest_ensure_response($data);
             $res->header('Cache-Control', 'private, max-age=300');
+            $res->header('Content-Language', $idioma);
             return $res;
         },
     ]);
@@ -308,6 +386,11 @@ add_action('rest_api_init', function () {
                 'bombas' => count(cat_bombas_visibles($s)),
                 'kits'   => count(cat_kits_visibles($s)),
                 'marcas' => count(cat_marcas_visibles($s)),
+            ],
+            'idiomas' => [
+                'defecto'    => cat_idioma_defecto($s),
+                'permitidos' => cat_idiomas_sitio($s),
+                'actual'     => cat_idioma(),   // el de esta petición (?idioma= o el del sitio)
             ],
             'version' => CAT_VERSION,
             'hora'    => gmdate('c'),
@@ -366,7 +449,8 @@ add_action('rest_api_init', function () {
             return new WP_Error('no_encontrado', 'Kit no encontrado.', ['status' => 404]);
         }
         $d = cat_kit_resumen($kit->ID);
-        $d['kit_detalles'] = (string) get_field('kit_detalles', $kit->ID);
+        $d['idioma']       = cat_idioma();
+        $d['kit_detalles'] = (string) cat_campo('kit_detalles', $kit->ID);
         $d['kit_marcas']   = array_map('cat_marca_resumen', cat_publicados(cat_ids(get_field('kit_marcas', $kit->ID))));
         // Solo las bombas del kit que este sitio puede ver.
         $d['kit_bombas']   = array_values(array_map('cat_bomba_resumen',
@@ -378,7 +462,7 @@ add_action('rest_api_init', function () {
     cat_ruta('/marcas', function () {
         return array_map(function ($m) {
             $d = cat_marca_resumen($m);
-            $d['marca_descripcion_corta'] = (string) get_field('marca_descripcion_corta', $m);
+            $d['marca_descripcion_corta'] = (string) cat_campo('marca_descripcion_corta', $m);
             $d['bomba_categoria'] = cat_terminos($m, 'bomba_categoria');
             return $d;
         }, cat_marcas_visibles(cat_sitio()));
@@ -395,8 +479,9 @@ add_action('rest_api_init', function () {
         $id = $marca->ID;
         $d  = cat_marca_resumen($id);
         $d['marca_logo']              = array_values(array_filter(array_column((array) get_field('marca_logo', $id), 'imagen')));
-        $d['marca_descripcion_corta'] = (string) get_field('marca_descripcion_corta', $id);
-        $d['marca_descripcion_larga'] = (string) get_field('marca_descripcion_larga', $id);
+        $d['idioma']                  = cat_idioma();
+        $d['marca_descripcion_corta'] = (string) cat_campo('marca_descripcion_corta', $id);
+        $d['marca_descripcion_larga'] = (string) cat_campo('marca_descripcion_larga', $id);
         $d['marca_enlace_fabricante'] = (string) get_field('marca_enlace_fabricante', $id);
         $d['marca_relacion']          = array_map('get_the_title', cat_publicados(cat_ids(get_field('marca_relacion', $id))));
         $d['bomba_categoria']         = cat_terminos($id, 'bomba_categoria');
@@ -416,13 +501,13 @@ add_action('rest_api_init', function () {
             if (is_wp_error($terms)) return [];
             return array_map(fn($t) => array_filter([
                 'slug'        => $t->slug,
-                'titulo'      => $t->name,
-                'descripcion' => $t->description,
+                'titulo'      => cat_termino_texto($t, 'titulo', $t->name),
+                'descripcion' => cat_termino_texto($t, 'descripcion', $t->description),
                 'padre'       => $t->parent ? (get_term($t->parent)->slug ?? null) : null,
                 'foto'        => $con_foto ? (get_field('bomba_categoria_foto', $t) ?: null) : false,
             ], fn($v) => $v !== false), $terms);
         };
-        return ['bomba_categoria' => $fmt('bomba_categoria', true), 'kit_categoria' => $fmt('kit_categoria', false)];
+        return ['idioma' => cat_idioma(), 'bomba_categoria' => $fmt('bomba_categoria', true), 'kit_categoria' => $fmt('kit_categoria', false)];
     });
 
     // Cambios desde una fecha (respaldo si se pierde un aviso): ?desde=2026-11-12T00:00:00Z
