@@ -223,8 +223,9 @@
         "description": "",
         "show_in_rest": 0,
         "display_title": "",
-        "allow_ai_access": false,
-        "ai_description": ""
+        "enable_acf_abilities": true,
+        "ai_description": "",
+        "allow_ai_access": false
     },
     {
         "key": "group_bomba",
@@ -389,6 +390,85 @@
                 "append": ""
             },
             {
+                "key": "field_6b04392d85997",
+                "label": "Descripcion (ES)",
+                "name": "bomba_descripcion_es",
+                "aria-label": "",
+                "type": "text",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": [
+                    [
+                        {
+                            "field": "field_6aff7aa87f841",
+                            "operator": "==",
+                            "value": "es"
+                        }
+                    ]
+                ],
+                "wrapper": {
+                    "width": "",
+                    "class": "custom_field_double",
+                    "id": ""
+                },
+                "default_value": "",
+                "maxlength": "",
+                "allow_in_bindings": 0,
+                "placeholder": "",
+                "prepend": "",
+                "append": ""
+            },
+            {
+                "key": "field_6b04397985998",
+                "label": "Descripcion (EN)",
+                "name": "bomba_descripcion_en",
+                "aria-label": "",
+                "type": "text",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": [
+                    [
+                        {
+                            "field": "field_6aff7aa87f841",
+                            "operator": "==",
+                            "value": "en"
+                        }
+                    ]
+                ],
+                "wrapper": {
+                    "width": "",
+                    "class": "custom_field_double",
+                    "id": ""
+                },
+                "default_value": "",
+                "maxlength": "",
+                "allow_in_bindings": 0,
+                "placeholder": "",
+                "prepend": "",
+                "append": ""
+            },
+            {
+                "key": "field_6b04399685999",
+                "label": "Nomenclatura",
+                "name": "bomba_nomenclatura",
+                "aria-label": "",
+                "type": "text",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": 0,
+                "wrapper": {
+                    "width": "",
+                    "class": "custom_field_double",
+                    "id": ""
+                },
+                "default_value": "",
+                "maxlength": "",
+                "allow_in_bindings": 0,
+                "placeholder": "",
+                "prepend": "",
+                "append": ""
+            },
+            {
                 "key": "field_bomba_marca",
                 "label": "Marca",
                 "name": "bomba_marca",
@@ -398,8 +478,8 @@
                 "required": 1,
                 "conditional_logic": 0,
                 "wrapper": {
-                    "width": "50",
-                    "class": "",
+                    "width": "",
+                    "class": "custom_field_double",
                     "id": ""
                 },
                 "post_type": [
@@ -410,6 +490,7 @@
                 "return_format": "id",
                 "multiple": 0,
                 "allow_null": 0,
+                "allow_in_bindings": 1,
                 "bidirectional": 0,
                 "ui": 1,
                 "bidirectional_target": []
@@ -519,11 +600,11 @@
             },
             {
                 "key": "field_bomba_equivalentes",
-                "label": "Equivalencias",
+                "label": "Compatibilidad",
                 "name": "bomba_equivalentes",
                 "aria-label": "",
                 "type": "relationship",
-                "instructions": "Bombas equivalentes de otras marcas.",
+                "instructions": "Compatibilidad con bombas de otras marcas.",
                 "required": 0,
                 "conditional_logic": 0,
                 "wrapper": {
@@ -578,7 +659,7 @@
                 "conditional_logic": 0,
                 "wrapper": {
                     "width": "",
-                    "class": "",
+                    "class": "custom_field_border",
                     "id": ""
                 },
                 "layout": "block",
@@ -599,8 +680,8 @@
                         "required": 0,
                         "conditional_logic": 0,
                         "wrapper": {
-                            "width": "30",
-                            "class": "",
+                            "width": "",
+                            "class": "custom_field_height",
                             "id": ""
                         },
                         "return_format": "url",
@@ -613,7 +694,7 @@
                         "max_size": "",
                         "mime_types": "",
                         "allow_in_bindings": 1,
-                        "preview_size": "medium",
+                        "preview_size": "thumbnail",
                         "parent_repeater": "field_bomba_fotos"
                     },
                     {
@@ -634,8 +715,8 @@
                             ]
                         ],
                         "wrapper": {
-                            "width": "35",
-                            "class": "",
+                            "width": "",
+                            "class": "custom_field_double",
                             "id": ""
                         },
                         "default_value": "",
@@ -664,8 +745,8 @@
                             ]
                         ],
                         "wrapper": {
-                            "width": "35",
-                            "class": "",
+                            "width": "",
+                            "class": "custom_field_double",
                             "id": ""
                         },
                         "default_value": "",
@@ -695,7 +776,7 @@
                         ],
                         "wrapper": {
                             "width": "",
-                            "class": "",
+                            "class": "custom_field_double",
                             "id": ""
                         },
                         "default_value": "",
@@ -725,7 +806,7 @@
                         ],
                         "wrapper": {
                             "width": "",
-                            "class": "",
+                            "class": "custom_field_double",
                             "id": ""
                         },
                         "default_value": "",
@@ -738,7 +819,7 @@
                     },
                     {
                         "key": "field_6af49b3214cb2",
-                        "label": "Boton adicional",
+                        "label": "Botón adicional (opcional)",
                         "name": "bomba_imagen_boton_active",
                         "aria-label": "",
                         "type": "true_false",
@@ -747,7 +828,7 @@
                         "conditional_logic": 0,
                         "wrapper": {
                             "width": "",
-                            "class": "custom_field_center",
+                            "class": "custom_field_center custom_field_double",
                             "id": ""
                         },
                         "message": "",
@@ -760,7 +841,7 @@
                     },
                     {
                         "key": "field_bomba_fotos_botones",
-                        "label": "Boton (opcional)",
+                        "label": "Botón",
                         "name": "bomba_galeria_boton",
                         "aria-label": "",
                         "type": "group",
@@ -781,10 +862,11 @@
                             "id": ""
                         },
                         "layout": "block",
+                        "parent_repeater": "field_bomba_fotos",
                         "sub_fields": [
                             {
                                 "key": "field_6af49bfd14cb3",
-                                "label": "titulo (ES)",
+                                "label": "Titulo (ES)",
                                 "name": "bomba_galeria_boton_titulo_es",
                                 "aria-label": "",
                                 "type": "text",
@@ -813,7 +895,7 @@
                             },
                             {
                                 "key": "field_6af49bfd14cb3_en",
-                                "label": "titulo (EN)",
+                                "label": "Titulo (EN)",
                                 "name": "bomba_galeria_boton_titulo_en",
                                 "aria-label": "",
                                 "type": "text",
@@ -858,8 +940,158 @@
                                 "allow_in_bindings": 0,
                                 "placeholder": ""
                             }
+                        ]
+                    }
+                ]
+            },
+            {
+                "key": "field_6b0071988b240",
+                "label": "Archivos",
+                "name": "",
+                "aria-label": "",
+                "type": "tab",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": 0,
+                "wrapper": {
+                    "width": "",
+                    "class": "",
+                    "id": ""
+                },
+                "placement": "top",
+                "endpoint": 0,
+                "selected": 0
+            },
+            {
+                "key": "field_6b0072448b242",
+                "label": "Documentación",
+                "name": "bomba_documentos",
+                "aria-label": "",
+                "type": "repeater",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": 0,
+                "wrapper": {
+                    "width": "",
+                    "class": "",
+                    "id": ""
+                },
+                "layout": "table",
+                "pagination": 0,
+                "min": 0,
+                "max": 0,
+                "collapsed": "",
+                "button_label": "Agregar documento",
+                "rows_per_page": 20,
+                "sub_fields": [
+                    {
+                        "key": "field_6b0072a08b245",
+                        "label": "Portada",
+                        "name": "bomba_documento_imagen",
+                        "aria-label": "",
+                        "type": "image",
+                        "instructions": "",
+                        "required": 0,
+                        "conditional_logic": 0,
+                        "wrapper": {
+                            "width": "",
+                            "class": "",
+                            "id": ""
+                        },
+                        "return_format": "url",
+                        "library": "all",
+                        "min_width": "",
+                        "min_height": "",
+                        "min_size": "",
+                        "max_width": "",
+                        "max_height": "",
+                        "max_size": "",
+                        "mime_types": "",
+                        "allow_in_bindings": 0,
+                        "preview_size": "thumbnail",
+                        "parent_repeater": "field_6b0072448b242"
+                    },
+                    {
+                        "key": "field_6b0072548b243",
+                        "label": "Titulo (ES)",
+                        "name": "bomba_documento_titulo_es",
+                        "aria-label": "",
+                        "type": "text",
+                        "instructions": "",
+                        "required": 0,
+                        "conditional_logic": [
+                            [
+                                {
+                                    "field": "field_6aff7aa87f841",
+                                    "operator": "==",
+                                    "value": "es"
+                                }
+                            ]
                         ],
-                        "parent_repeater": "field_bomba_fotos"
+                        "wrapper": {
+                            "width": "",
+                            "class": "",
+                            "id": ""
+                        },
+                        "default_value": "",
+                        "maxlength": "",
+                        "allow_in_bindings": 0,
+                        "placeholder": "",
+                        "prepend": "",
+                        "append": "",
+                        "parent_repeater": "field_6b0072448b242"
+                    },
+                    {
+                        "key": "field_6b00726f8b244",
+                        "label": "Título (EN)",
+                        "name": "bomba_documento_titulo_en",
+                        "aria-label": "",
+                        "type": "text",
+                        "instructions": "",
+                        "required": 0,
+                        "conditional_logic": [
+                            [
+                                {
+                                    "field": "field_6aff7aa87f841",
+                                    "operator": "==",
+                                    "value": "en"
+                                }
+                            ]
+                        ],
+                        "wrapper": {
+                            "width": "",
+                            "class": "",
+                            "id": ""
+                        },
+                        "default_value": "",
+                        "maxlength": "",
+                        "allow_in_bindings": 0,
+                        "placeholder": "",
+                        "prepend": "",
+                        "append": "",
+                        "parent_repeater": "field_6b0072448b242"
+                    },
+                    {
+                        "key": "field_6b0072d08b246",
+                        "label": "Documento",
+                        "name": "bomba_documento_archivo",
+                        "aria-label": "",
+                        "type": "file",
+                        "instructions": "",
+                        "required": 0,
+                        "conditional_logic": 0,
+                        "wrapper": {
+                            "width": "",
+                            "class": "",
+                            "id": ""
+                        },
+                        "return_format": "url",
+                        "library": "all",
+                        "min_size": "",
+                        "max_size": "",
+                        "mime_types": "",
+                        "allow_in_bindings": 0,
+                        "parent_repeater": "field_6b0072448b242"
                     }
                 ]
             },
@@ -920,8 +1152,8 @@
                             ]
                         ],
                         "wrapper": {
-                            "width": "25",
-                            "class": "",
+                            "width": "",
+                            "class": "custom_field_double",
                             "id": ""
                         },
                         "default_value": "",
@@ -950,8 +1182,8 @@
                             ]
                         ],
                         "wrapper": {
-                            "width": "25",
-                            "class": "",
+                            "width": "",
+                            "class": "custom_field_double",
                             "id": ""
                         },
                         "default_value": "",
@@ -960,6 +1192,66 @@
                         "placeholder": "",
                         "prepend": "",
                         "append": "",
+                        "parent_repeater": "field_bomba_tabs_esp_grupos"
+                    },
+                    {
+                        "key": "field_bomba_tabs_esp_nota",
+                        "label": "Notas al pie del grupo (ES)",
+                        "name": "nota_es",
+                        "aria-label": "",
+                        "type": "textarea",
+                        "instructions": "",
+                        "required": 0,
+                        "conditional_logic": [
+                            [
+                                {
+                                    "field": "field_6aff7aa87f841",
+                                    "operator": "==",
+                                    "value": "es"
+                                }
+                            ]
+                        ],
+                        "wrapper": {
+                            "width": "",
+                            "class": "custom_field_double",
+                            "id": ""
+                        },
+                        "default_value": "",
+                        "maxlength": "",
+                        "allow_in_bindings": 1,
+                        "rows": 3,
+                        "placeholder": "",
+                        "new_lines": "",
+                        "parent_repeater": "field_bomba_tabs_esp_grupos"
+                    },
+                    {
+                        "key": "field_bomba_tabs_esp_nota_en",
+                        "label": "Notas al pie del grupo (EN)",
+                        "name": "nota_en",
+                        "aria-label": "",
+                        "type": "textarea",
+                        "instructions": "",
+                        "required": 0,
+                        "conditional_logic": [
+                            [
+                                {
+                                    "field": "field_6aff7aa87f841",
+                                    "operator": "==",
+                                    "value": "en"
+                                }
+                            ]
+                        ],
+                        "wrapper": {
+                            "width": "",
+                            "class": "custom_field_double",
+                            "id": ""
+                        },
+                        "default_value": "",
+                        "maxlength": "",
+                        "allow_in_bindings": 1,
+                        "rows": 3,
+                        "placeholder": "",
+                        "new_lines": "",
                         "parent_repeater": "field_bomba_tabs_esp_grupos"
                     },
                     {
@@ -1002,8 +1294,8 @@
                                     ]
                                 ],
                                 "wrapper": {
-                                    "width": "25",
-                                    "class": "",
+                                    "width": "",
+                                    "class": "custom_field_double",
                                     "id": ""
                                 },
                                 "default_value": "",
@@ -1032,8 +1324,8 @@
                                     ]
                                 ],
                                 "wrapper": {
-                                    "width": "25",
-                                    "class": "",
+                                    "width": "",
+                                    "class": "custom_field_double",
                                     "id": ""
                                 },
                                 "default_value": "",
@@ -1062,8 +1354,8 @@
                                     ]
                                 ],
                                 "wrapper": {
-                                    "width": "25",
-                                    "class": "",
+                                    "width": "",
+                                    "class": "custom_field_double",
                                     "id": ""
                                 },
                                 "default_value": "",
@@ -1092,8 +1384,8 @@
                                     ]
                                 ],
                                 "wrapper": {
-                                    "width": "25",
-                                    "class": "",
+                                    "width": "",
+                                    "class": "custom_field_double",
                                     "id": ""
                                 },
                                 "default_value": "",
@@ -1105,66 +1397,6 @@
                                 "parent_repeater": "field_bomba_tabs_esp_items"
                             }
                         ]
-                    },
-                    {
-                        "key": "field_bomba_tabs_esp_nota",
-                        "label": "Notas al pie del grupo (ES)",
-                        "name": "nota_es",
-                        "aria-label": "",
-                        "type": "textarea",
-                        "instructions": "",
-                        "required": 0,
-                        "conditional_logic": [
-                            [
-                                {
-                                    "field": "field_6aff7aa87f841",
-                                    "operator": "==",
-                                    "value": "es"
-                                }
-                            ]
-                        ],
-                        "wrapper": {
-                            "width": "",
-                            "class": "",
-                            "id": ""
-                        },
-                        "default_value": "",
-                        "maxlength": "",
-                        "allow_in_bindings": 1,
-                        "rows": 3,
-                        "placeholder": "",
-                        "new_lines": "",
-                        "parent_repeater": "field_bomba_tabs_esp_grupos"
-                    },
-                    {
-                        "key": "field_bomba_tabs_esp_nota_en",
-                        "label": "Notas al pie del grupo (EN)",
-                        "name": "nota_en",
-                        "aria-label": "",
-                        "type": "textarea",
-                        "instructions": "",
-                        "required": 0,
-                        "conditional_logic": [
-                            [
-                                {
-                                    "field": "field_6aff7aa87f841",
-                                    "operator": "==",
-                                    "value": "en"
-                                }
-                            ]
-                        ],
-                        "wrapper": {
-                            "width": "",
-                            "class": "",
-                            "id": ""
-                        },
-                        "default_value": "",
-                        "maxlength": "",
-                        "allow_in_bindings": 1,
-                        "rows": 3,
-                        "placeholder": "",
-                        "new_lines": "",
-                        "parent_repeater": "field_bomba_tabs_esp_grupos"
                     }
                 ]
             },
@@ -1238,7 +1470,7 @@
             },
             {
                 "key": "field_6af4e0a8b6a27",
-                "label": "Secciones rep",
+                "label": "Otras secciones",
                 "name": "bomba_tabs_rep",
                 "aria-label": "",
                 "type": "repeater",
@@ -1255,12 +1487,12 @@
                 "min": 0,
                 "max": 0,
                 "collapsed": "",
-                "button_label": "Agregar Fila",
+                "button_label": "Agregar sección",
                 "rows_per_page": 20,
                 "sub_fields": [
                     {
                         "key": "field_6af4e0d7b6a2e",
-                        "label": "titulo seccioon (ES)",
+                        "label": "título sección (ES)",
                         "name": "titulo_seccion_es",
                         "aria-label": "",
                         "type": "text",
@@ -1276,7 +1508,7 @@
                             ]
                         ],
                         "wrapper": {
-                            "width": "50",
+                            "width": "",
                             "class": "",
                             "id": ""
                         },
@@ -1290,7 +1522,7 @@
                     },
                     {
                         "key": "field_6af4e0d7b6a2e_en",
-                        "label": "titulo seccioon (EN)",
+                        "label": "título sección (EN)",
                         "name": "titulo_seccion_en",
                         "aria-label": "",
                         "type": "text",
@@ -1306,7 +1538,7 @@
                             ]
                         ],
                         "wrapper": {
-                            "width": "50",
+                            "width": "",
                             "class": "",
                             "id": ""
                         },
@@ -1350,8 +1582,8 @@
                                 "required": 0,
                                 "conditional_logic": 0,
                                 "wrapper": {
-                                    "width": "30",
-                                    "class": "",
+                                    "width": "",
+                                    "class": "custom_field_double",
                                     "id": ""
                                 },
                                 "return_format": "url",
@@ -1363,7 +1595,8 @@
                                 "max_height": "",
                                 "max_size": "",
                                 "mime_types": "",
-                                "preview_size": "medium",
+                                "allow_in_bindings": 1,
+                                "preview_size": "thumbnail",
                                 "parent_repeater": "field_bomba_tabs_img_imagenes"
                             },
                             {
@@ -1384,12 +1617,13 @@
                                     ]
                                 ],
                                 "wrapper": {
-                                    "width": "35",
-                                    "class": "",
+                                    "width": "",
+                                    "class": "custom_field_double",
                                     "id": ""
                                 },
                                 "default_value": "",
                                 "maxlength": "",
+                                "allow_in_bindings": 1,
                                 "placeholder": "",
                                 "prepend": "",
                                 "append": "",
@@ -1413,12 +1647,13 @@
                                     ]
                                 ],
                                 "wrapper": {
-                                    "width": "35",
-                                    "class": "",
+                                    "width": "",
+                                    "class": "custom_field_double",
                                     "id": ""
                                 },
                                 "default_value": "",
                                 "maxlength": "",
+                                "allow_in_bindings": 1,
                                 "placeholder": "",
                                 "prepend": "",
                                 "append": "",
@@ -1485,157 +1720,6 @@
                         ]
                     }
                 ]
-            },
-            {
-                "key": "field_6b0071988b240",
-                "label": "Documentos",
-                "name": "",
-                "aria-label": "",
-                "type": "tab",
-                "instructions": "",
-                "required": 0,
-                "conditional_logic": 0,
-                "wrapper": {
-                    "width": "",
-                    "class": "",
-                    "id": ""
-                },
-                "placement": "top",
-                "endpoint": 0,
-                "selected": 0
-            },
-            {
-                "key": "field_6b0072448b242",
-                "label": "bomba_documentos",
-                "name": "bomba_documentos",
-                "aria-label": "",
-                "type": "repeater",
-                "instructions": "",
-                "required": 0,
-                "conditional_logic": 0,
-                "wrapper": {
-                    "width": "",
-                    "class": "",
-                    "id": ""
-                },
-                "layout": "table",
-                "pagination": 0,
-                "min": 0,
-                "max": 0,
-                "collapsed": "",
-                "button_label": "Agregar Fila",
-                "rows_per_page": 20,
-                "sub_fields": [
-                    {
-                        "key": "field_6b0072548b243",
-                        "label": "Titulo (ES)",
-                        "name": "bomba_documento_titulo_es",
-                        "aria-label": "",
-                        "type": "text",
-                        "instructions": "",
-                        "required": 0,
-                        "conditional_logic": [
-                            [
-                                {
-                                    "field": "field_6aff7aa87f841",
-                                    "operator": "==",
-                                    "value": "es"
-                                }
-                            ]
-                        ],
-                        "wrapper": {
-                            "width": "",
-                            "class": "",
-                            "id": ""
-                        },
-                        "default_value": "",
-                        "maxlength": "",
-                        "allow_in_bindings": 0,
-                        "placeholder": "",
-                        "prepend": "",
-                        "append": "",
-                        "parent_repeater": "field_6b0072448b242"
-                    },
-                    {
-                        "key": "field_6b00726f8b244",
-                        "label": "Título (EN)",
-                        "name": "bomba_documento_titulo_en",
-                        "aria-label": "",
-                        "type": "text",
-                        "instructions": "",
-                        "required": 0,
-                        "conditional_logic": [
-                            [
-                                {
-                                    "field": "field_6aff7aa87f841",
-                                    "operator": "==",
-                                    "value": "en"
-                                }
-                            ]
-                        ],
-                        "wrapper": {
-                            "width": "",
-                            "class": "",
-                            "id": ""
-                        },
-                        "default_value": "",
-                        "maxlength": "",
-                        "allow_in_bindings": 0,
-                        "placeholder": "",
-                        "prepend": "",
-                        "append": "",
-                        "parent_repeater": "field_6b0072448b242"
-                    },
-                    {
-                        "key": "field_6b0072a08b245",
-                        "label": "Portada",
-                        "name": "bomba_documento_imagen",
-                        "aria-label": "",
-                        "type": "image",
-                        "instructions": "",
-                        "required": 0,
-                        "conditional_logic": 0,
-                        "wrapper": {
-                            "width": "",
-                            "class": "",
-                            "id": ""
-                        },
-                        "return_format": "url",
-                        "library": "all",
-                        "min_width": "",
-                        "min_height": "",
-                        "min_size": "",
-                        "max_width": "",
-                        "max_height": "",
-                        "max_size": "",
-                        "mime_types": "",
-                        "allow_in_bindings": 0,
-                        "preview_size": "medium",
-                        "parent_repeater": "field_6b0072448b242"
-                    },
-                    {
-                        "key": "field_6b0072d08b246",
-                        "label": "Documento",
-                        "name": "bomba_documento_archivo",
-                        "aria-label": "",
-                        "type": "file",
-                        "instructions": "",
-                        "required": 0,
-                        "conditional_logic": 0,
-                        "wrapper": {
-                            "width": "",
-                            "class": "",
-                            "id": ""
-                        },
-                        "return_format": "url",
-                        "library": "all",
-                        "min_size": "",
-                        "max_size": "",
-                        "mime_types": "",
-                        "allow_in_bindings": 0,
-                        "parent_repeater": "field_6b0072448b242"
-                    }
-                ]
             }
         ],
         "location": [
@@ -1659,135 +1743,86 @@
         "description": "",
         "show_in_rest": 0,
         "display_title": "",
-        "allow_ai_access": false,
-        "ai_description": ""
+        "enable_acf_abilities": true,
+        "ai_description": "",
+        "allow_ai_access": false
     },
     {
         "key": "group_bomba_categoria",
         "title": "Datos de la categoría",
         "fields": [
             {
-                "key": "field_bomba_categoria_selector_idioma",
-                "label": "Idioma",
-                "name": "selector_idioma",
+                "key": "field_6b04a5fa5aa2b",
+                "label": "Descripción larga",
+                "name": "bomba_categoria_descripcion_larga_es",
                 "aria-label": "",
-                "type": "button_group",
+                "type": "textarea",
                 "instructions": "",
                 "required": 0,
                 "conditional_logic": 0,
                 "wrapper": {
                     "width": "",
-                    "class": "",
-                    "id": ""
-                },
-                "choices": {
-                    "es": "Español",
-                    "en": "English"
-                },
-                "default_value": "es",
-                "return_format": "value",
-                "allow_null": 0,
-                "allow_in_bindings": 0,
-                "layout": "horizontal"
-            },
-            {
-                "key": "field_bomba_categoria_foto",
-                "label": "Foto",
-                "name": "bomba_categoria_foto",
-                "aria-label": "",
-                "type": "image",
-                "instructions": "",
-                "required": 0,
-                "conditional_logic": 0,
-                "wrapper": {
-                    "width": "",
-                    "class": "",
-                    "id": ""
-                },
-                "return_format": "url",
-                "library": "all",
-                "min_width": "",
-                "min_height": "",
-                "min_size": "",
-                "max_width": "",
-                "max_height": "",
-                "max_size": "",
-                "mime_types": "",
-                "preview_size": "medium"
-            },
-            {
-                "key": "field_bomba_categoria_titulo_es",
-                "label": "Título (ES)",
-                "name": "bomba_categoria_titulo_es",
-                "aria-label": "",
-                "type": "text",
-                "instructions": "",
-                "required": 0,
-                "conditional_logic": [
-                    [
-                        {
-                            "field": "field_bomba_categoria_selector_idioma",
-                            "operator": "==",
-                            "value": "es"
-                        }
-                    ]
-                ],
-                "wrapper": {
-                    "width": "50",
                     "class": "",
                     "id": ""
                 },
                 "default_value": "",
                 "maxlength": "",
+                "allow_in_bindings": 1,
+                "rows": 3,
                 "placeholder": "",
-                "prepend": "",
-                "append": ""
+                "new_lines": ""
             },
             {
                 "key": "field_bomba_categoria_titulo_en",
-                "label": "Título (EN)",
+                "label": "Nombre (EN)",
                 "name": "bomba_categoria_titulo_en",
                 "aria-label": "",
                 "type": "text",
                 "instructions": "",
                 "required": 0,
-                "conditional_logic": [
-                    [
-                        {
-                            "field": "field_bomba_categoria_selector_idioma",
-                            "operator": "==",
-                            "value": "en"
-                        }
-                    ]
-                ],
+                "conditional_logic": 0,
                 "wrapper": {
-                    "width": "50",
+                    "width": "",
                     "class": "",
                     "id": ""
                 },
                 "default_value": "",
                 "maxlength": "",
+                "allow_in_bindings": 1,
                 "placeholder": "",
                 "prepend": "",
                 "append": ""
             },
             {
-                "key": "field_bomba_categoria_descripcion_es",
-                "label": "Descripción (ES)",
-                "name": "bomba_categoria_descripcion_es",
+                "key": "field_6b04ac4633a44",
+                "label": "Slug (EN)",
+                "name": "bomba_categoria_slug_en",
+                "aria-label": "",
+                "type": "text",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": 0,
+                "wrapper": {
+                    "width": "",
+                    "class": "",
+                    "id": ""
+                },
+                "default_value": "",
+                "maxlength": "",
+                "allow_in_bindings": 1,
+                "placeholder": "",
+                "prepend": "",
+                "append": ""
+            },
+            {
+                "key": "field_bomba_categoria_descripcion_en",
+                "label": "Descripción (EN)",
+                "name": "bomba_categoria_descripcion_en",
                 "aria-label": "",
                 "type": "textarea",
                 "instructions": "",
                 "required": 0,
-                "conditional_logic": [
-                    [
-                        {
-                            "field": "field_bomba_categoria_selector_idioma",
-                            "operator": "==",
-                            "value": "es"
-                        }
-                    ]
-                ],
+                "conditional_logic": 0,
                 "wrapper": {
                     "width": "",
                     "class": "",
@@ -1800,22 +1835,14 @@
                 "new_lines": ""
             },
             {
-                "key": "field_bomba_categoria_descripcion_en",
-                "label": "Descripción (EN)",
-                "name": "bomba_categoria_descripcion_en",
+                "key": "field_6b04a654a1390",
+                "label": "Descripción larga (EN)",
+                "name": "bomba_categoria_descripcion_larga_en",
                 "aria-label": "",
                 "type": "textarea",
                 "instructions": "",
                 "required": 0,
-                "conditional_logic": [
-                    [
-                        {
-                            "field": "field_bomba_categoria_selector_idioma",
-                            "operator": "==",
-                            "value": "en"
-                        }
-                    ]
-                ],
+                "conditional_logic": 0,
                 "wrapper": {
                     "width": "",
                     "class": "",
@@ -1823,8 +1850,9 @@
                 },
                 "default_value": "",
                 "maxlength": "",
-                "placeholder": "",
+                "allow_in_bindings": 1,
                 "rows": 3,
+                "placeholder": "",
                 "new_lines": ""
             }
         ],
@@ -1849,20 +1877,20 @@
         "description": "",
         "show_in_rest": 0,
         "display_title": "",
-        "allow_ai_access": false,
+        "enable_acf_abilities": true,
         "ai_description": "",
-        "modified": 1794405452
+        "allow_ai_access": false
     },
     {
         "key": "group_kit_categoria",
         "title": "Datos de la categoría de kit",
         "fields": [
             {
-                "key": "field_kit_categoria_selector_idioma",
-                "label": "Idioma",
-                "name": "selector_idioma",
+                "key": "field_kit_categoria_descripcion_es",
+                "label": "Descripción Larga",
+                "name": "kit_categoria_descripcion_larga_es",
                 "aria-label": "",
-                "type": "button_group",
+                "type": "textarea",
                 "instructions": "",
                 "required": 0,
                 "conditional_logic": 0,
@@ -1871,89 +1899,22 @@
                     "class": "",
                     "id": ""
                 },
-                "choices": {
-                    "es": "Español",
-                    "en": "English"
-                },
-                "default_value": "es",
-                "return_format": "value",
-                "allow_null": 0,
-                "allow_in_bindings": 0,
-                "layout": "horizontal"
-            },
-            {
-                "key": "field_kit_categoria_titulo_es",
-                "label": "Título (ES)",
-                "name": "kit_categoria_titulo_es",
-                "aria-label": "",
-                "type": "text",
-                "instructions": "",
-                "required": 0,
-                "conditional_logic": [
-                    [
-                        {
-                            "field": "field_kit_categoria_selector_idioma",
-                            "operator": "==",
-                            "value": "es"
-                        }
-                    ]
-                ],
-                "wrapper": {
-                    "width": "50",
-                    "class": "",
-                    "id": ""
-                },
                 "default_value": "",
                 "maxlength": "",
+                "allow_in_bindings": 1,
+                "rows": 3,
                 "placeholder": "",
-                "prepend": "",
-                "append": ""
+                "new_lines": ""
             },
             {
                 "key": "field_kit_categoria_titulo_en",
-                "label": "Título (EN)",
+                "label": "Nombre (EN)",
                 "name": "kit_categoria_titulo_en",
                 "aria-label": "",
                 "type": "text",
                 "instructions": "",
                 "required": 0,
-                "conditional_logic": [
-                    [
-                        {
-                            "field": "field_kit_categoria_selector_idioma",
-                            "operator": "==",
-                            "value": "en"
-                        }
-                    ]
-                ],
-                "wrapper": {
-                    "width": "50",
-                    "class": "",
-                    "id": ""
-                },
-                "default_value": "",
-                "maxlength": "",
-                "placeholder": "",
-                "prepend": "",
-                "append": ""
-            },
-            {
-                "key": "field_kit_categoria_descripcion_es",
-                "label": "Descripción (ES)",
-                "name": "kit_categoria_descripcion_es",
-                "aria-label": "",
-                "type": "textarea",
-                "instructions": "",
-                "required": 0,
-                "conditional_logic": [
-                    [
-                        {
-                            "field": "field_kit_categoria_selector_idioma",
-                            "operator": "==",
-                            "value": "es"
-                        }
-                    ]
-                ],
+                "conditional_logic": 0,
                 "wrapper": {
                     "width": "",
                     "class": "",
@@ -1961,9 +1922,31 @@
                 },
                 "default_value": "",
                 "maxlength": "",
+                "allow_in_bindings": 1,
                 "placeholder": "",
-                "rows": 3,
-                "new_lines": ""
+                "prepend": "",
+                "append": ""
+            },
+            {
+                "key": "field_6b04af2422ddd",
+                "label": "Slug (EN)",
+                "name": "kit_categoria_slug_en",
+                "aria-label": "",
+                "type": "text",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": 0,
+                "wrapper": {
+                    "width": "",
+                    "class": "",
+                    "id": ""
+                },
+                "default_value": "",
+                "maxlength": "",
+                "allow_in_bindings": 1,
+                "placeholder": "",
+                "prepend": "",
+                "append": ""
             },
             {
                 "key": "field_kit_categoria_descripcion_en",
@@ -1973,15 +1956,7 @@
                 "type": "textarea",
                 "instructions": "",
                 "required": 0,
-                "conditional_logic": [
-                    [
-                        {
-                            "field": "field_kit_categoria_selector_idioma",
-                            "operator": "==",
-                            "value": "en"
-                        }
-                    ]
-                ],
+                "conditional_logic": 0,
                 "wrapper": {
                     "width": "",
                     "class": "",
@@ -1989,8 +1964,30 @@
                 },
                 "default_value": "",
                 "maxlength": "",
-                "placeholder": "",
+                "allow_in_bindings": 1,
                 "rows": 3,
+                "placeholder": "",
+                "new_lines": ""
+            },
+            {
+                "key": "field_6b04af6322dde",
+                "label": "Descripción Larga (EN)",
+                "name": "kit_categoria_descripcion_larga_en",
+                "aria-label": "",
+                "type": "textarea",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": 0,
+                "wrapper": {
+                    "width": "",
+                    "class": "",
+                    "id": ""
+                },
+                "default_value": "",
+                "maxlength": "",
+                "allow_in_bindings": 1,
+                "rows": 3,
+                "placeholder": "",
                 "new_lines": ""
             }
         ],
@@ -2015,8 +2012,9 @@
         "description": "",
         "show_in_rest": 0,
         "display_title": "",
-        "allow_ai_access": false,
-        "ai_description": ""
+        "enable_acf_abilities": true,
+        "ai_description": "",
+        "allow_ai_access": false
     },
     {
         "key": "group_marca",
@@ -2047,6 +2045,120 @@
                 "layout": "horizontal"
             },
             {
+                "key": "field_marca_enlace_fabricante",
+                "label": "Enlace fabricante",
+                "name": "marca_enlace_fabricante",
+                "aria-label": "",
+                "type": "url",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": 0,
+                "wrapper": {
+                    "width": "",
+                    "class": "custom_field_double",
+                    "id": ""
+                },
+                "default_value": "",
+                "allow_in_bindings": 1,
+                "placeholder": ""
+            },
+            {
+                "key": "field_6b06dfe66a380",
+                "label": "Color",
+                "name": "marca_color",
+                "aria-label": "",
+                "type": "color_picker",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": 0,
+                "wrapper": {
+                    "width": "",
+                    "class": "custom_field_double",
+                    "id": ""
+                },
+                "default_value": "",
+                "enable_opacity": 0,
+                "return_format": "string",
+                "allow_in_bindings": 0,
+                "show_custom_palette": 0,
+                "show_color_wheel": 1,
+                "custom_palette_source": "",
+                "palette_colors": ""
+            },
+            {
+                "key": "field_6b0608f5dabbb",
+                "label": "Portada",
+                "name": "marca_portada",
+                "aria-label": "",
+                "type": "repeater",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": 0,
+                "wrapper": {
+                    "width": "",
+                    "class": "",
+                    "id": ""
+                },
+                "layout": "table",
+                "pagination": 0,
+                "min": 0,
+                "max": 0,
+                "collapsed": "",
+                "button_label": "Agregar logo",
+                "rows_per_page": 20,
+                "sub_fields": [
+                    {
+                        "key": "field_6b0608f5dabbc",
+                        "label": "Imagen",
+                        "name": "marca_portada_imagen",
+                        "aria-label": "",
+                        "type": "image",
+                        "instructions": "",
+                        "required": 0,
+                        "conditional_logic": 0,
+                        "wrapper": {
+                            "width": "",
+                            "class": "",
+                            "id": ""
+                        },
+                        "return_format": "url",
+                        "library": "all",
+                        "min_width": "",
+                        "min_height": "",
+                        "min_size": "",
+                        "max_width": "",
+                        "max_height": "",
+                        "max_size": "",
+                        "mime_types": "",
+                        "allow_in_bindings": 1,
+                        "preview_size": "medium",
+                        "parent_repeater": "field_6b0608f5dabbb"
+                    },
+                    {
+                        "key": "field_6b0608f5dabbd",
+                        "label": "ID logo",
+                        "name": "marca_portada_id",
+                        "aria-label": "",
+                        "type": "text",
+                        "instructions": "",
+                        "required": 0,
+                        "conditional_logic": 0,
+                        "wrapper": {
+                            "width": "",
+                            "class": "",
+                            "id": ""
+                        },
+                        "default_value": "",
+                        "maxlength": "",
+                        "allow_in_bindings": 0,
+                        "placeholder": "",
+                        "prepend": "",
+                        "append": "",
+                        "parent_repeater": "field_6b0608f5dabbb"
+                    }
+                ]
+            },
+            {
                 "key": "field_marca_logo",
                 "label": "Logo",
                 "name": "marca_logo",
@@ -2071,7 +2183,7 @@
                     {
                         "key": "field_marca_logo_imagen",
                         "label": "Imagen",
-                        "name": "imagen",
+                        "name": "marca_logo_imagen",
                         "aria-label": "",
                         "type": "image",
                         "instructions": "",
@@ -2091,7 +2203,30 @@
                         "max_height": "",
                         "max_size": "",
                         "mime_types": "",
+                        "allow_in_bindings": 1,
                         "preview_size": "medium",
+                        "parent_repeater": "field_marca_logo"
+                    },
+                    {
+                        "key": "field_6b04605a581c7",
+                        "label": "ID logo",
+                        "name": "marca_logo_id_logo",
+                        "aria-label": "",
+                        "type": "text",
+                        "instructions": "",
+                        "required": 0,
+                        "conditional_logic": 0,
+                        "wrapper": {
+                            "width": "",
+                            "class": "",
+                            "id": ""
+                        },
+                        "default_value": "",
+                        "maxlength": "",
+                        "allow_in_bindings": 0,
+                        "placeholder": "",
+                        "prepend": "",
+                        "append": "",
                         "parent_repeater": "field_marca_logo"
                     }
                 ]
@@ -2213,29 +2348,12 @@
                 "delay": 0
             },
             {
-                "key": "field_marca_enlace_fabricante",
-                "label": "Enlace fabricante",
-                "name": "marca_enlace_fabricante",
-                "aria-label": "",
-                "type": "url",
-                "instructions": "",
-                "required": 0,
-                "conditional_logic": 0,
-                "wrapper": {
-                    "width": "",
-                    "class": "",
-                    "id": ""
-                },
-                "default_value": "",
-                "placeholder": ""
-            },
-            {
                 "key": "field_marca_relacion",
                 "label": "Marcas relacionadas",
                 "name": "marca_relacion",
                 "aria-label": "",
                 "type": "relationship",
-                "instructions": "Marcas que comparten fabricante. La API entrega solo sus nombres.",
+                "instructions": "Marcas que comparten origen y\/o compatibilidad.",
                 "required": 0,
                 "conditional_logic": 0,
                 "wrapper": {
@@ -2281,8 +2399,143 @@
         "description": "",
         "show_in_rest": 0,
         "display_title": "",
-        "allow_ai_access": false,
+        "enable_acf_abilities": 1,
         "ai_description": ""
+    },
+    {
+        "key": "group_marca_tecnologia",
+        "title": "Datos de la tecnología",
+        "fields": [
+            {
+                "key": "field_marca_tecnologia_descripcion_larga_es",
+                "label": "Descripción larga",
+                "name": "marca_tecnologia_descripcion_larga_es",
+                "aria-label": "",
+                "type": "textarea",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": 0,
+                "wrapper": {
+                    "width": "",
+                    "class": "",
+                    "id": ""
+                },
+                "default_value": "",
+                "maxlength": "",
+                "allow_in_bindings": 1,
+                "placeholder": "",
+                "rows": 3,
+                "new_lines": ""
+            },
+            {
+                "key": "field_marca_tecnologia_titulo_en",
+                "label": "Nombre (EN)",
+                "name": "marca_tecnologia_titulo_en",
+                "aria-label": "",
+                "type": "text",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": 0,
+                "wrapper": {
+                    "width": "",
+                    "class": "",
+                    "id": ""
+                },
+                "default_value": "",
+                "maxlength": "",
+                "allow_in_bindings": 1,
+                "placeholder": "",
+                "prepend": "",
+                "append": ""
+            },
+            {
+                "key": "field_marca_tecnologia_slug_en",
+                "label": "Slug (EN)",
+                "name": "marca_tecnologia_slug_en",
+                "aria-label": "",
+                "type": "text",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": 0,
+                "wrapper": {
+                    "width": "",
+                    "class": "",
+                    "id": ""
+                },
+                "default_value": "",
+                "maxlength": "",
+                "allow_in_bindings": 1,
+                "placeholder": "",
+                "prepend": "",
+                "append": ""
+            },
+            {
+                "key": "field_marca_tecnologia_descripcion_en",
+                "label": "Descripción (EN)",
+                "name": "marca_tecnologia_descripcion_en",
+                "aria-label": "",
+                "type": "textarea",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": 0,
+                "wrapper": {
+                    "width": "",
+                    "class": "",
+                    "id": ""
+                },
+                "default_value": "",
+                "maxlength": "",
+                "allow_in_bindings": 1,
+                "placeholder": "",
+                "rows": 3,
+                "new_lines": ""
+            },
+            {
+                "key": "field_marca_tecnologia_descripcion_larga_en",
+                "label": "Descripción larga (EN)",
+                "name": "marca_tecnologia_descripcion_larga_en",
+                "aria-label": "",
+                "type": "textarea",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": 0,
+                "wrapper": {
+                    "width": "",
+                    "class": "",
+                    "id": ""
+                },
+                "default_value": "",
+                "maxlength": "",
+                "allow_in_bindings": 1,
+                "placeholder": "",
+                "rows": 3,
+                "new_lines": ""
+            }
+        ],
+        "location": [
+            [
+                {
+                    "param": "taxonomy",
+                    "operator": "==",
+                    "value": "marca_tecnologia"
+                }
+            ]
+        ],
+        "menu_order": 0,
+        "position": "normal",
+        "style": "default",
+        "label_placement": "top",
+        "instruction_placement": "label",
+        "hide_on_screen": [
+            "the_content"
+        ],
+        "active": true,
+        "description": "",
+        "show_in_rest": 0,
+        "display_title": "",
+        "enable_acf_abilities": true,
+        "ai_description": "",
+        "allow_ai_access": false
     },
     {
         "key": "group_kit",
@@ -2323,7 +2576,7 @@
                 "conditional_logic": 0,
                 "wrapper": {
                     "width": "",
-                    "class": "",
+                    "class": "custom_field_height custom_field_double",
                     "id": ""
                 },
                 "return_format": "url",
@@ -2336,7 +2589,7 @@
                 "max_size": "",
                 "mime_types": "",
                 "allow_in_bindings": 0,
-                "preview_size": "medium"
+                "preview_size": "thumbnail"
             },
             {
                 "key": "field_kit_codigo",
@@ -2356,8 +2609,8 @@
                     ]
                 ],
                 "wrapper": {
-                    "width": "50",
-                    "class": "",
+                    "width": "",
+                    "class": "custom_field_double",
                     "id": ""
                 },
                 "default_value": "",
@@ -2385,8 +2638,8 @@
                     ]
                 ],
                 "wrapper": {
-                    "width": "50",
-                    "class": "",
+                    "width": "",
+                    "class": "custom_field_double",
                     "id": ""
                 },
                 "default_value": "",
@@ -2395,6 +2648,132 @@
                 "placeholder": "Kit de reparación FDA Santopreno",
                 "prepend": "",
                 "append": ""
+            },
+            {
+                "key": "field_6b045849ed389",
+                "label": "Botón adicional (opcional)",
+                "name": "kit_boton_active",
+                "aria-label": "",
+                "type": "true_false",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": 0,
+                "wrapper": {
+                    "width": "",
+                    "class": "custom_field_center custom_field_height",
+                    "id": ""
+                },
+                "message": "",
+                "default_value": 0,
+                "allow_in_bindings": 0,
+                "ui": 0,
+                "ui_on_text": "",
+                "ui_off_text": ""
+            },
+            {
+                "key": "field_6b0458beed38a",
+                "label": "Botón",
+                "name": "kit_adicional_boton",
+                "aria-label": "",
+                "type": "group",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": [
+                    [
+                        {
+                            "field": "field_6b045849ed389",
+                            "operator": "==",
+                            "value": "1"
+                        }
+                    ]
+                ],
+                "wrapper": {
+                    "width": "",
+                    "class": "",
+                    "id": ""
+                },
+                "layout": "block",
+                "sub_fields": [
+                    {
+                        "key": "field_6b045938ed38c",
+                        "label": "Titulo (ES)",
+                        "name": "kit_adicional_boton_titulo_es",
+                        "aria-label": "",
+                        "type": "text",
+                        "instructions": "",
+                        "required": 0,
+                        "conditional_logic": [
+                            [
+                                {
+                                    "field": "field_kit_selector_idioma",
+                                    "operator": "==",
+                                    "value": "es"
+                                }
+                            ]
+                        ],
+                        "wrapper": {
+                            "width": "",
+                            "class": "custom_field_double",
+                            "id": ""
+                        },
+                        "default_value": "",
+                        "maxlength": "",
+                        "allow_in_bindings": 0,
+                        "placeholder": "",
+                        "prepend": "",
+                        "append": ""
+                    },
+                    {
+                        "key": "field_6b045978ed38d",
+                        "label": "Titulo (EN)",
+                        "name": "kit_adicional_boton_titulo_en",
+                        "aria-label": "",
+                        "type": "text",
+                        "instructions": "",
+                        "required": 0,
+                        "conditional_logic": [
+                            [
+                                {
+                                    "field": "field_kit_selector_idioma",
+                                    "operator": "==",
+                                    "value": "en"
+                                }
+                            ]
+                        ],
+                        "wrapper": {
+                            "width": "",
+                            "class": "custom_field_double",
+                            "id": ""
+                        },
+                        "default_value": "",
+                        "maxlength": "",
+                        "allow_in_bindings": 0,
+                        "placeholder": "",
+                        "prepend": "",
+                        "append": ""
+                    },
+                    {
+                        "key": "field_6b04598aed38e",
+                        "label": "Enlace",
+                        "name": "kit_adicional_boton_enlace",
+                        "aria-label": "",
+                        "type": "text",
+                        "instructions": "",
+                        "required": 0,
+                        "conditional_logic": 0,
+                        "wrapper": {
+                            "width": "",
+                            "class": "custom_field_double",
+                            "id": ""
+                        },
+                        "default_value": "",
+                        "maxlength": "",
+                        "allow_in_bindings": 0,
+                        "placeholder": "",
+                        "prepend": "",
+                        "append": ""
+                    }
+                ]
             },
             {
                 "key": "field_kit_descripcion",
@@ -2490,7 +2869,7 @@
                 "name": "kit_bombas",
                 "aria-label": "",
                 "type": "relationship",
-                "instructions": "",
+                "instructions": "Este kit se usa en los siguientes modelos",
                 "required": 0,
                 "conditional_logic": 0,
                 "wrapper": {
@@ -2538,8 +2917,9 @@
         "description": "",
         "show_in_rest": 0,
         "display_title": "",
-        "allow_ai_access": false,
-        "ai_description": ""
+        "enable_acf_abilities": true,
+        "ai_description": "",
+        "allow_ai_access": false
     },
     {
         "key": "taxonomy_bomba_categoria",
@@ -2615,8 +2995,9 @@
         "meta_box": "default",
         "meta_box_cb": "",
         "meta_box_sanitize_cb": "",
-        "allow_ai_access": false,
-        "ai_description": ""
+        "enable_acf_abilities": true,
+        "ai_description": "",
+        "allow_ai_access": false
     },
     {
         "key": "taxonomy_kit_categoria",
@@ -2674,9 +3055,87 @@
         "meta_box": "default",
         "meta_box_cb": "",
         "meta_box_sanitize_cb": "",
-        "allow_ai_access": false,
+        "enable_acf_abilities": true,
         "ai_description": "",
+        "allow_ai_access": false,
         "modified": 1794405452
+    },
+    {
+        "key": "taxonomy_marca_tecnologia",
+        "title": "Tecnologías",
+        "menu_order": 0,
+        "active": true,
+        "taxonomy": "marca_tecnologia",
+        "object_type": [
+            "marca"
+        ],
+        "advanced_configuration": 1,
+        "import_source": "",
+        "import_date": "",
+        "labels": {
+            "name": "Tecnologías",
+            "singular_name": "Tecnología",
+            "menu_name": "Tecnologías",
+            "all_items": "Todas las tecnologías",
+            "edit_item": "Editar tecnología",
+            "view_item": "Ver tecnología",
+            "update_item": "Actualizar tecnología",
+            "add_new_item": "Agregar tecnología",
+            "new_item_name": "Nombre de la nueva tecnología",
+            "parent_item": "",
+            "parent_item_colon": "",
+            "search_items": "Buscar tecnologías",
+            "most_used": "",
+            "not_found": "No se encontraron tecnologías",
+            "no_terms": "Sin tecnologías",
+            "name_field_description": "",
+            "slug_field_description": "",
+            "parent_field_description": "",
+            "desc_field_description": "",
+            "filter_by_item": "",
+            "items_list_navigation": "",
+            "items_list": "",
+            "back_to_items": "← Volver a tecnologías",
+            "item_link": "",
+            "item_link_description": ""
+        },
+        "description": "Tecnología de fabricación de cada marca (diafragma, engranajes, pistones…)",
+        "capabilities": {
+            "manage_terms": "manage_categories",
+            "edit_terms": "manage_categories",
+            "delete_terms": "manage_categories",
+            "assign_terms": "edit_posts"
+        },
+        "public": 1,
+        "publicly_queryable": 1,
+        "hierarchical": 1,
+        "show_ui": 1,
+        "show_in_menu": 1,
+        "show_in_nav_menus": 0,
+        "show_in_rest": 1,
+        "rest_base": "",
+        "rest_namespace": "wp\/v2",
+        "rest_controller_class": "WP_REST_Terms_Controller",
+        "show_tagcloud": 0,
+        "show_in_quick_edit": 1,
+        "show_admin_column": 1,
+        "rewrite": {
+            "permalink_rewrite": "taxonomy_key",
+            "with_front": "1",
+            "rewrite_hierarchical": "0"
+        },
+        "query_var": "post_type_key",
+        "query_var_name": "",
+        "default_term": {
+            "default_term_enabled": "0"
+        },
+        "sort": 0,
+        "meta_box": "default",
+        "meta_box_cb": "",
+        "meta_box_sanitize_cb": "",
+        "enable_acf_abilities": true,
+        "ai_description": "",
+        "allow_ai_access": false
     },
     {
         "key": "post_type_bomba",
@@ -2687,7 +3146,7 @@
         "advanced_configuration": true,
         "import_source": "",
         "import_date": "",
-        "allow_ai_access": false,
+        "enable_acf_abilities": true,
         "ai_description": "",
         "labels": {
             "name": "Bombas",
@@ -2766,7 +3225,8 @@
         "can_export": true,
         "delete_with_user": false,
         "register_meta_box_cb": "",
-        "enter_title_here": "Modelo de Bomba"
+        "enter_title_here": "Modelo de Bomba",
+        "allow_ai_access": false
     },
     {
         "key": "post_type_kit",
@@ -2777,7 +3237,7 @@
         "advanced_configuration": true,
         "import_source": "",
         "import_date": "",
-        "allow_ai_access": false,
+        "enable_acf_abilities": true,
         "ai_description": "",
         "labels": {
             "name": "Kits",
@@ -2833,6 +3293,7 @@
         "delete_with_user": false,
         "register_meta_box_cb": "",
         "enter_title_here": "Código del kit (ej. 476-194-351)",
+        "allow_ai_access": false,
         "modified": 1794405452
     },
     {
@@ -2844,7 +3305,7 @@
         "advanced_configuration": true,
         "import_source": "",
         "import_date": "",
-        "allow_ai_access": false,
+        "enable_acf_abilities": true,
         "ai_description": "",
         "labels": {
             "name": "Marcas",
@@ -2908,7 +3369,8 @@
             "revisions"
         ],
         "taxonomies": [
-            "bomba_categoria"
+            "bomba_categoria",
+            "marca_tecnologia"
         ],
         "has_archive": false,
         "has_archive_slug": "",
@@ -2923,7 +3385,8 @@
         "can_export": true,
         "delete_with_user": false,
         "register_meta_box_cb": "",
-        "enter_title_here": "Nombre de la marca"
+        "enter_title_here": "Nombre de la marca",
+        "allow_ai_access": false
     },
     {
         "key": "post_type_sitio",
@@ -2934,7 +3397,7 @@
         "advanced_configuration": true,
         "import_source": "",
         "import_date": "",
-        "allow_ai_access": false,
+        "enable_acf_abilities": true,
         "ai_description": "",
         "labels": {
             "name": "Sitios",
@@ -2988,6 +3451,7 @@
         "delete_with_user": false,
         "register_meta_box_cb": "",
         "enter_title_here": "Nombre del sitio (ej. EPPA)",
+        "allow_ai_access": false,
         "modified": 1794405452
     }
 ]
