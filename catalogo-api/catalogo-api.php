@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.4.0
+ * Version: 2.5.2
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.4.0');
+define('DBE_CAT_VERSION', '2.5.2');
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
 define('DBE_CAT_IDIOMAS', ['es', 'en']);
 // Idioma base: respaldo cuando falta una traducción.
@@ -106,16 +106,16 @@ function dbe_cat_query_bombas($sitio_id, array $extra = []) {
         $args['meta_query'][] = ['key' => 'bomba_marca', 'value' => $marcas, 'compare' => 'IN'];
     }
     // Regla de categorías (vacío = todas).
-    if ($cats = dbe_cat_ids(get_field('sitio_categorias', $sitio_id))) {
-        $args['tax_query'][] = ['taxonomy' => 'bomba_categoria', 'field' => 'term_id', 'terms' => $cats];
+    if ($categorias = dbe_cat_ids(get_field('sitio_categorias', $sitio_id))) {
+        $args['tax_query'][] = ['taxonomy' => 'bomba_categoria', 'field' => 'term_id', 'terms' => $categorias];
     }
     // Excepciones puntuales.
     if ($excluir = dbe_cat_ids(get_field('sitio_excluir', $sitio_id))) {
         $args['post__not_in'] = $excluir;
     }
     // Filtros extra de cada endpoint (los de meta/tax se suman a las reglas).
-    foreach ($extra as $k => $v) {
-        $args[$k] = in_array($k, ['meta_query', 'tax_query'], true) ? array_merge($args[$k], $v) : $v;
+    foreach ($extra as $argumento => $valor) {
+        $args[$argumento] = in_array($argumento, ['meta_query', 'tax_query'], true) ? array_merge($args[$argumento], $valor) : $valor;
     }
     return $args;
 }
@@ -132,20 +132,20 @@ function dbe_cat_bombas_visibles($sitio_id) {
 // IDs de los kits visibles: los de las bombas visibles, publicados y ordenados por código.
 function dbe_cat_kits_visibles($sitio_id) {
     $kits = [];
-    foreach (dbe_cat_bombas_visibles($sitio_id) as $b) {
-        $kits = array_merge($kits, dbe_cat_ids(get_field('bomba_kits', $b)));
+    foreach (dbe_cat_bombas_visibles($sitio_id) as $bomba_id) {
+        $kits = array_merge($kits, dbe_cat_ids(get_field('bomba_kits', $bomba_id)));
     }
     $kits = dbe_cat_publicados(array_values(array_unique($kits)));
-    usort($kits, fn($a, $b) => strnatcasecmp(get_the_title($a), get_the_title($b)));
+    usort($kits, fn($kit_a, $kit_b) => strnatcasecmp(get_the_title($kit_a), get_the_title($kit_b)));
     return $kits;
 }
 
 // IDs de las marcas visibles: las de las bombas visibles, publicadas y ordenadas por nombre.
 function dbe_cat_marcas_visibles($sitio_id) {
     $marcas = [];
-    foreach (dbe_cat_bombas_visibles($sitio_id) as $b) $marcas[] = (int) get_field('bomba_marca', $b);
+    foreach (dbe_cat_bombas_visibles($sitio_id) as $bomba_id) $marcas[] = (int) get_field('bomba_marca', $bomba_id);
     $marcas = dbe_cat_publicados(array_values(array_unique(array_filter($marcas))));
-    usort($marcas, fn($a, $b) => strnatcasecmp(get_the_title($a), get_the_title($b)));
+    usort($marcas, fn($marca_a, $marca_b) => strnatcasecmp(get_the_title($marca_a), get_the_title($marca_b)));
     return $marcas;
 }
 
@@ -161,15 +161,15 @@ function dbe_cat_idioma($set = null) {
 
 // Idiomas que el sitio puede usar (campo sitio_idiomas); si no está definido, solo el base.
 function dbe_cat_idiomas_sitio($sitio_id) {
-    $p = array_values(array_intersect(DBE_CAT_IDIOMAS, array_map('strval', (array) get_field('sitio_idiomas', $sitio_id))));
-    return $p ?: [DBE_CAT_IDIOMA_BASE];
+    $permitidos = array_values(array_intersect(DBE_CAT_IDIOMAS, array_map('strval', (array) get_field('sitio_idiomas', $sitio_id))));
+    return $permitidos ?: [DBE_CAT_IDIOMA_BASE];
 }
 
 // Idioma por defecto del sitio; si no es uno de los permitidos, el primero de los permitidos.
 function dbe_cat_idioma_defecto($sitio_id) {
     $permitidos = dbe_cat_idiomas_sitio($sitio_id);
-    $d = (string) get_field('sitio_idioma_defecto', $sitio_id);
-    return in_array($d, $permitidos, true) ? $d : $permitidos[0];
+    $defecto = (string) get_field('sitio_idioma_defecto', $sitio_id);
+    return in_array($defecto, $permitidos, true) ? $defecto : $permitidos[0];
 }
 
 // Idioma efectivo: el pedido en ?idioma= si el sitio lo permite; si no, el del sitio (sin error).
@@ -179,30 +179,30 @@ function dbe_cat_resolver_idioma($sitio_id, $pedido) {
 }
 
 // Indica si un valor de ACF está vacío (null, false o texto en blanco).
-function dbe_cat_vacio($v) {
-    return $v === null || $v === false || trim((string) (is_array($v) ? '' : $v)) === '';
+function dbe_cat_vacio($valor) {
+    return $valor === null || $valor === false || trim((string) (is_array($valor) ? '' : $valor)) === '';
 }
 
 // Lee un campo traducible de un post o término: campo_{idioma}, con respaldo al idioma base.
 function dbe_cat_campo($base, $origen) {
-    $i = dbe_cat_idioma();
-    $v = get_field($base . '_' . $i, $origen);
-    if (dbe_cat_vacio($v) && $i !== DBE_CAT_IDIOMA_BASE) $v = get_field($base . '_' . DBE_CAT_IDIOMA_BASE, $origen);
-    return $v;
+    $idioma = dbe_cat_idioma();
+    $valor  = get_field($base . '_' . $idioma, $origen);
+    if (dbe_cat_vacio($valor) && $idioma !== DBE_CAT_IDIOMA_BASE) $valor = get_field($base . '_' . DBE_CAT_IDIOMA_BASE, $origen);
+    return $valor;
 }
 
 // Lee un subcampo traducible de una fila de repeater: base_{idioma}, con respaldo al idioma base.
 function dbe_cat_fila(array $fila, $base) {
-    $i = dbe_cat_idioma();
-    $v = $fila[$base . '_' . $i] ?? '';
-    if (dbe_cat_vacio($v) && $i !== DBE_CAT_IDIOMA_BASE) $v = $fila[$base . '_' . DBE_CAT_IDIOMA_BASE] ?? '';
-    return $v;
+    $idioma = dbe_cat_idioma();
+    $valor  = $fila[$base . '_' . $idioma] ?? '';
+    if (dbe_cat_vacio($valor) && $idioma !== DBE_CAT_IDIOMA_BASE) $valor = $fila[$base . '_' . DBE_CAT_IDIOMA_BASE] ?? '';
+    return $valor;
 }
 
 // Texto traducido de un término (campo {taxonomía}_{campo}_{idioma}); si no hay, usa el nombre/descripción nativos.
-function dbe_cat_termino_texto($t, $campo, $nativo) {
-    $v = dbe_cat_campo($t->taxonomy . '_' . $campo, $t);
-    return dbe_cat_vacio($v) ? (string) $nativo : (string) $v;
+function dbe_cat_termino_texto($termino, $campo, $nativo) {
+    $valor = dbe_cat_campo($termino->taxonomy . '_' . $campo, $termino);
+    return dbe_cat_vacio($valor) ? (string) $nativo : (string) $valor;
 }
 
 /* ==================================================================
@@ -214,56 +214,61 @@ function dbe_cat_slug($id) {
 }
 
 // Slug de un término en el idioma de la petición: campo {taxonomía}_slug_{idioma} (ej. metalic); si falta, el slug nativo.
-function dbe_cat_slug_termino($t) {
-    $i = dbe_cat_idioma();
-    if ($i === DBE_CAT_IDIOMA_BASE) return $t->slug;
-    $v = sanitize_title((string) get_field($t->taxonomy . '_slug_' . $i, $t));
-    return $v !== '' ? $v : $t->slug;
+function dbe_cat_slug_termino($termino) {
+    $idioma = dbe_cat_idioma();
+    if ($idioma === DBE_CAT_IDIOMA_BASE) return $termino->slug;
+    $slug_traducido = sanitize_title((string) get_field($termino->taxonomy . '_slug_' . $idioma, $termino));
+    return $slug_traducido !== '' ? $slug_traducido : $termino->slug;
 }
 
 // Busca un término por su slug nativo o por el slug traducido (cualquier idioma); null si no existe.
-function dbe_cat_resolver_termino($slug, $tax) {
+function dbe_cat_resolver_termino($slug, $taxonomia) {
     $slug = sanitize_title((string) $slug);
     if ($slug === '') return null;
-    if ($t = get_term_by('slug', $slug, $tax)) return $t;
-    foreach (DBE_CAT_IDIOMAS as $i) {
-        if ($i === DBE_CAT_IDIOMA_BASE) continue;
-        $f = get_terms(['taxonomy' => $tax, 'hide_empty' => false, 'number' => 1,
-            'meta_query' => [['key' => $tax . '_slug_' . $i, 'value' => $slug]]]);
-        if ($f && !is_wp_error($f)) return $f[0];
+    if ($termino = get_term_by('slug', $slug, $taxonomia)) return $termino;
+    foreach (DBE_CAT_IDIOMAS as $idioma) {
+        if ($idioma === DBE_CAT_IDIOMA_BASE) continue;
+        $encontrados = get_terms(['taxonomy' => $taxonomia, 'hide_empty' => false, 'number' => 1,
+            'meta_query' => [['key' => $taxonomia . '_slug_' . $idioma, 'value' => $slug]]]);
+        if ($encontrados && !is_wp_error($encontrados)) return $encontrados[0];
     }
     return null;
 }
 
 // Lista de términos de una taxonomía como [{slug, slug_base, titulo}] (slug y título en el idioma de la petición).
-function dbe_cat_terminos($post_id, $tax) {
-    $terms = get_the_terms($post_id, $tax);
-    if (!$terms || is_wp_error($terms)) return [];
-    return array_map(fn($t) => [
-        'slug'      => dbe_cat_slug_termino($t),
-        'slug_base' => $t->slug,
-        'titulo'    => dbe_cat_termino_texto($t, 'titulo', $t->name),
-    ], $terms);
+function dbe_cat_terminos($post_id, $taxonomia) {
+    $terminos = get_the_terms($post_id, $taxonomia);
+    if (!$terminos || is_wp_error($terminos)) return [];
+    return array_map(fn($termino) => [
+        'slug'      => dbe_cat_slug_termino($termino),
+        'slug_base' => $termino->slug,
+        'titulo'    => dbe_cat_termino_texto($termino, 'titulo', $termino->name),
+    ], $terminos);
 }
 
 // Logos de una marca como [{imagen, id_logo}] (lee marca_logo_imagen o, si no existe, el nombre anterior "imagen").
 function dbe_cat_marca_logos($id) {
-    $out = [];
-    foreach ((array) get_field('marca_logo', $id) as $f) {
-        $img = dbe_cat_url_archivo($f['marca_logo_imagen'] ?? ($f['imagen'] ?? ''));
-        if ($img !== '') $out[] = ['imagen' => $img, 'id_logo' => (string) ($f['marca_logo_id_logo'] ?? '')];
+    $logos = [];
+    foreach ((array) get_field('marca_logo', $id) as $fila) {
+        $imagen = dbe_cat_url_archivo($fila['marca_logo_imagen'] ?? ($fila['imagen'] ?? ''));
+        if ($imagen !== '') $logos[] = ['imagen' => $imagen, 'id_logo' => (string) ($fila['marca_logo_id_logo'] ?? '')];
     }
-    return $out;
+    return $logos;
+}
+
+// Color de la marca como "#rrggbb" (selector de color de ACF); null si está vacío o no es un color válido.
+function dbe_cat_marca_color($id) {
+    return sanitize_hex_color((string) get_field('marca_color', $id)) ?: null;
 }
 
 // Portadas de una marca como [{imagen, id_portada}] (repeater marca_portada: marca_portada_imagen y marca_portada_id).
 function dbe_cat_marca_portadas($id) {
-    $out = [];
-    foreach ((array) get_field('marca_portada', $id) as $f) {
-        $img = dbe_cat_url_archivo($f['marca_portada_imagen'] ?? '');
-        if ($img !== '') $out[] = ['imagen' => $img, 'id_portada' => (string) ($f['marca_portada_id'] ?? '')];
+    $portadas = [];
+    foreach ((array) get_field('marca_portada', $id) as $fila) {
+        $imagen = dbe_cat_url_archivo($fila['marca_portada_imagen'] ?? '');
+        if ($imagen !== '') $portadas[] = ['imagen' => $imagen, 'id_portada' => (string) ($fila['marca_portada_id'] ?? '')];
     }
-    return $out;
+    return $portadas;
 }
 
 // Botón opcional (grupo con título traducible y enlace): null si el interruptor está apagado o no hay enlace.
@@ -287,16 +292,16 @@ function dbe_cat_marca_resumen($id) {
 }
 
 // URL de un campo de imagen o archivo (acepta URL, array de ACF o ID de adjunto).
-function dbe_cat_url_archivo($v) {
-    if (is_array($v)) return (string) ($v['url'] ?? '');
-    if (is_numeric($v) && $v) return (string) wp_get_attachment_url((int) $v);
-    return (string) $v;
+function dbe_cat_url_archivo($valor) {
+    if (is_array($valor)) return (string) ($valor['url'] ?? '');
+    if (is_numeric($valor) && $valor) return (string) wp_get_attachment_url((int) $valor);
+    return (string) $valor;
 }
 
 // Foto de la bomba: la primera imagen de la galería.
 function dbe_cat_bomba_foto(array $galeria) {
-    foreach ($galeria as $f) {
-        if (!empty($f['bomba_galeria_imagen'])) return dbe_cat_url_archivo($f['bomba_galeria_imagen']);
+    foreach ($galeria as $fila) {
+        if (!empty($fila['bomba_galeria_imagen'])) return dbe_cat_url_archivo($fila['bomba_galeria_imagen']);
     }
     return null;
 }
@@ -331,61 +336,61 @@ function dbe_cat_kit_resumen($id) {
 
 // Ficha completa de una bomba: resumen + galería, especificaciones, secciones, kits y equivalentes.
 function dbe_cat_bomba_completa($id) {
-    $d    = dbe_cat_bomba_resumen($id);
-    $kits = dbe_cat_publicados(dbe_cat_ids(get_field('bomba_kits', $id)));
-    $d['idioma'] = dbe_cat_idioma();   // idioma aplicado a los textos de esta ficha
+    $datos = dbe_cat_bomba_resumen($id);
+    $kits  = dbe_cat_publicados(dbe_cat_ids(get_field('bomba_kits', $id)));
+    $datos['idioma'] = dbe_cat_idioma();   // idioma aplicado a los textos de esta ficha
 
     // Datos propios de la ficha: descripción (traducible), nomenclatura y botones extras con enlace.
-    $d['bomba_descripcion']  = (string) dbe_cat_campo('bomba_descripcion', $id);
-    $d['bomba_nomenclatura'] = (string) get_field('bomba_nomenclatura', $id);
-    $d['bomba_botones_extras'] = array_values(array_filter(array_map(fn($b) => [
-        'titulo' => (string) dbe_cat_fila($b, 'bomba_botones_extras_titulo'),
-        'enlace' => trim((string) ($b['bomba_botones_extras_enlace'] ?? '')),
-    ], (array) get_field('bomba_botones_extras', $id)), fn($x) => $x['enlace'] !== ''));
+    $datos['bomba_descripcion']  = (string) dbe_cat_campo('bomba_descripcion', $id);
+    $datos['bomba_nomenclatura'] = (string) get_field('bomba_nomenclatura', $id);
+    $datos['bomba_botones_extras'] = array_values(array_filter(array_map(fn($boton) => [
+        'titulo' => (string) dbe_cat_fila($boton, 'bomba_botones_extras_titulo'),
+        'enlace' => trim((string) ($boton['bomba_botones_extras_enlace'] ?? '')),
+    ], (array) get_field('bomba_botones_extras', $id)), fn($item) => $item['enlace'] !== ''));
 
     // Galería de imágenes con su botón opcional (textos en el idioma de la petición).
-    $d['bomba_galeria'] = array_map(fn($f) => [
-        'imagen'      => dbe_cat_url_archivo($f['bomba_galeria_imagen'] ?? '') ?: null,
-        'titulo'      => (string) dbe_cat_fila($f, 'bomba_galeria_titulo'),
-        'descripcion' => (string) dbe_cat_fila($f, 'bomba_galeria_descripcion'),
-        'boton'       => dbe_cat_boton($f['bomba_imagen_boton_active'] ?? false, $f['bomba_galeria_boton'] ?? null, 'bomba_galeria_boton_titulo', 'bomba_galeria_boton_enlace'),
+    $datos['bomba_galeria'] = array_map(fn($foto) => [
+        'imagen'      => dbe_cat_url_archivo($foto['bomba_galeria_imagen'] ?? '') ?: null,
+        'titulo'      => (string) dbe_cat_fila($foto, 'bomba_galeria_titulo'),
+        'descripcion' => (string) dbe_cat_fila($foto, 'bomba_galeria_descripcion'),
+        'boton'       => dbe_cat_boton($foto['bomba_imagen_boton_active'] ?? false, $foto['bomba_galeria_boton'] ?? null, 'bomba_galeria_boton_titulo', 'bomba_galeria_boton_enlace'),
     ], (array) get_field('bomba_galeria', $id));
 
     // Especificaciones: acepta el nombre recomendado o el actual ("grupos")
     $grupos = get_field('bomba_especificaciones', $id) ?: get_field('grupos', $id);
-    $d['bomba_especificaciones'] = array_map(fn($g) => [
-        'titulo' => (string) dbe_cat_fila($g, 'variante'),
-        'items'  => array_map(fn($i) => [
-            'etiqueta' => (string) dbe_cat_fila($i, 'etiqueta'),
-            'valor'    => (string) dbe_cat_fila($i, 'valor'),
-        ], (array) ($g['items'] ?? [])),
-        'nota'   => (string) dbe_cat_fila($g, 'nota'),
+    $datos['bomba_especificaciones'] = array_map(fn($grupo) => [
+        'titulo' => (string) dbe_cat_fila($grupo, 'variante'),
+        'items'  => array_map(fn($item) => [
+            'etiqueta' => (string) dbe_cat_fila($item, 'etiqueta'),
+            'valor'    => (string) dbe_cat_fila($item, 'valor'),
+        ], (array) ($grupo['items'] ?? [])),
+        'nota'   => (string) dbe_cat_fila($grupo, 'nota'),
     ], (array) $grupos);
 
     // Secciones de imágenes (Curva, Explotado, Repuestos, Dimensiones...)
-    $d['bomba_secciones'] = array_map(fn($s) => [
-        'titulo'   => (string) dbe_cat_fila($s, 'titulo_seccion'),
-        'imagenes' => array_map(fn($i) => [
-            'imagen'      => $i['imagen'] ?? null,
-            'titulo'      => (string) dbe_cat_fila($i, 'titulo'),
-            'descripcion' => (string) dbe_cat_fila($i, 'descripcion'),
-        ], (array) ($s['imagenes'] ?? [])),
+    $datos['bomba_secciones'] = array_map(fn($seccion) => [
+        'titulo'   => (string) dbe_cat_fila($seccion, 'titulo_seccion'),
+        'imagenes' => array_map(fn($foto) => [
+            'imagen'      => $foto['imagen'] ?? null,
+            'titulo'      => (string) dbe_cat_fila($foto, 'titulo'),
+            'descripcion' => (string) dbe_cat_fila($foto, 'descripcion'),
+        ], (array) ($seccion['imagenes'] ?? [])),
     ], (array) get_field('bomba_tabs_rep', $id));
 
     // Documentos descargables (fichas técnicas, manuales...): solo las filas que tienen archivo.
-    $d['bomba_documentos'] = array_values(array_filter(array_map(fn($f) => [
-        'titulo'  => (string) dbe_cat_fila($f, 'bomba_documento_titulo'),
-        'imagen'  => dbe_cat_url_archivo($f['bomba_documento_imagen'] ?? '') ?: null,
-        'archivo' => dbe_cat_url_archivo($f['bomba_documento_archivo'] ?? ''),
-    ], (array) get_field('bomba_documentos', $id)), fn($x) => $x['archivo'] !== ''));
+    $datos['bomba_documentos'] = array_values(array_filter(array_map(fn($documento) => [
+        'titulo'  => (string) dbe_cat_fila($documento, 'bomba_documento_titulo'),
+        'imagen'  => dbe_cat_url_archivo($documento['bomba_documento_imagen'] ?? '') ?: null,
+        'archivo' => dbe_cat_url_archivo($documento['bomba_documento_archivo'] ?? ''),
+    ], (array) get_field('bomba_documentos', $id)), fn($item) => $item['archivo'] !== ''));
 
     // Kits relacionados y bombas equivalentes (solo las publicadas).
-    $d['bomba_kits']         = array_map('dbe_cat_kit_resumen', $kits);
-    $d['bomba_equivalentes'] = array_map(
-        fn($e) => ['slug' => dbe_cat_slug($e), 'bomba_titulo' => get_the_title($e)],
+    $datos['bomba_kits']         = array_map('dbe_cat_kit_resumen', $kits);
+    $datos['bomba_equivalentes'] = array_map(
+        fn($equivalente_id) => ['slug' => dbe_cat_slug($equivalente_id), 'bomba_titulo' => get_the_title($equivalente_id)],
         dbe_cat_publicados(dbe_cat_ids(get_field('bomba_equivalentes', $id)))
     );
-    return $d;
+    return $datos;
 }
 
 /* ==================================================================
@@ -393,13 +398,13 @@ function dbe_cat_bomba_completa($id) {
  * ================================================================== */
 // Devuelve el resultado guardado en caché o lo calcula con $fn y lo guarda (por sitio + ruta).
 function dbe_cat_cache($clave, callable $fn) {
-    $ver = (int) get_option('dbe_catalogo_cache_ver', 1);
-    $k   = 'dbe_cat_' . md5(DBE_CAT_VERSION . '|' . $ver . '|' . dbe_cat_sitio() . '|' . $clave);
-    $v   = get_transient($k);
-    if ($v !== false) return $v;
-    $v = $fn();
-    if (!is_wp_error($v)) set_transient($k, $v, DBE_CATALOGO_CACHE_TTL);
-    return $v;
+    $version         = (int) get_option('dbe_catalogo_cache_ver', 1);
+    $clave_transient = 'dbe_cat_' . md5(DBE_CAT_VERSION . '|' . $version . '|' . dbe_cat_sitio() . '|' . $clave);
+    $respuesta       = get_transient($clave_transient);
+    if ($respuesta !== false) return $respuesta;
+    $respuesta = $fn();
+    if (!is_wp_error($respuesta)) set_transient($clave_transient, $respuesta, DBE_CATALOGO_CACHE_TTL);
+    return $respuesta;
 }
 
 // Invalida toda la caché subiendo el número de versión que forma parte de la clave.
@@ -419,10 +424,10 @@ function dbe_cat_ruta($ruta, callable $fn, $cachear = true) {
             // Resuelve el idioma de la petición (?idioma= o el del sitio) antes de armar la respuesta.
             $idioma = dbe_cat_idioma(dbe_cat_resolver_idioma(dbe_cat_sitio(), $req->get_param('idioma')));
             // La clave de caché incluye la ruta, el idioma ya resuelto y los demás parámetros (sin ?key= ni ?idioma=).
-            $p = $req->get_query_params();
-            unset($p['key'], $p['idioma']);
-            ksort($p);
-            $clave = $ruta . '|' . $idioma . '|' . wp_json_encode($req->get_url_params()) . wp_json_encode($p);
+            $parametros = $req->get_query_params();
+            unset($parametros['key'], $parametros['idioma']);
+            ksort($parametros);
+            $clave = $ruta . '|' . $idioma . '|' . wp_json_encode($req->get_url_params()) . wp_json_encode($parametros);
             $data  = $cachear ? dbe_cat_cache($clave, fn() => $fn($req)) : $fn($req);
             if (is_wp_error($data)) return $data;
             $res = rest_ensure_response($data);
@@ -438,22 +443,22 @@ add_action('rest_api_init', function () {
 
     // Diagnóstico: confirma que la clave funciona y qué ve el sitio.
     dbe_cat_ruta('/estado', function () {
-        $s = dbe_cat_sitio();
+        $sitio_id = dbe_cat_sitio();
         return [
-            'sitio'   => get_the_title($s),
+            'sitio'   => get_the_title($sitio_id),
             'reglas'  => [
-                'marcas'     => array_map('get_the_title', dbe_cat_ids(get_field('sitio_marcas', $s))) ?: 'todas',
-                'categorias' => array_map(fn($t) => get_term($t)->slug ?? '', dbe_cat_ids(get_field('sitio_categorias', $s))) ?: 'todas',
-                'excluidas'  => count(dbe_cat_ids(get_field('sitio_excluir', $s))),
+                'marcas'     => array_map('get_the_title', dbe_cat_ids(get_field('sitio_marcas', $sitio_id))) ?: 'todas',
+                'categorias' => array_map(fn($termino_id) => get_term($termino_id)->slug ?? '', dbe_cat_ids(get_field('sitio_categorias', $sitio_id))) ?: 'todas',
+                'excluidas'  => count(dbe_cat_ids(get_field('sitio_excluir', $sitio_id))),
             ],
             'totales' => [
-                'bombas' => count(dbe_cat_bombas_visibles($s)),
-                'kits'   => count(dbe_cat_kits_visibles($s)),
-                'marcas' => count(dbe_cat_marcas_visibles($s)),
+                'bombas' => count(dbe_cat_bombas_visibles($sitio_id)),
+                'kits'   => count(dbe_cat_kits_visibles($sitio_id)),
+                'marcas' => count(dbe_cat_marcas_visibles($sitio_id)),
             ],
             'idiomas' => [
-                'defecto'    => dbe_cat_idioma_defecto($s),
-                'permitidos' => dbe_cat_idiomas_sitio($s),
+                'defecto'    => dbe_cat_idioma_defecto($sitio_id),
+                'permitidos' => dbe_cat_idiomas_sitio($sitio_id),
                 'actual'     => dbe_cat_idioma(),   // el de esta petición (?idioma= o el del sitio)
             ],
             'version' => DBE_CAT_VERSION,
@@ -465,14 +470,14 @@ add_action('rest_api_init', function () {
     dbe_cat_ruta('/bombas', function (WP_REST_Request $req) {
         $extra = ['fields' => 'ids'];
         // Filtro opcional por categoría (slug).
-        if ($c = $req->get_param('categoria')) {
+        if ($categoria_pedida = $req->get_param('categoria')) {
             // Acepta el slug nativo (metalicas) o el traducido (metalic); si no existe, no devuelve nada.
-            $t = dbe_cat_resolver_termino($c, 'bomba_categoria');
-            $extra['tax_query'] = [['taxonomy' => 'bomba_categoria', 'field' => 'term_id', 'terms' => [$t ? $t->term_id : -1]]];
+            $termino = dbe_cat_resolver_termino($categoria_pedida, 'bomba_categoria');
+            $extra['tax_query'] = [['taxonomy' => 'bomba_categoria', 'field' => 'term_id', 'terms' => [$termino ? $termino->term_id : -1]]];
         }
         // Filtro opcional por marca (slug); si no existe, no devuelve nada.
-        if ($m = $req->get_param('marca')) {
-            $marca = get_page_by_path(sanitize_title($m), OBJECT, 'marca');
+        if ($marca_pedida = $req->get_param('marca')) {
+            $marca = get_page_by_path(sanitize_title($marca_pedida), OBJECT, 'marca');
             $extra['meta_query'] = [['key' => 'bomba_marca', 'value' => $marca ? $marca->ID : -1]];
         }
         return array_map('dbe_cat_bomba_resumen', get_posts(dbe_cat_query_bombas(dbe_cat_sitio(), $extra)));
@@ -489,109 +494,111 @@ add_action('rest_api_init', function () {
     dbe_cat_ruta('/kits', function (WP_REST_Request $req) {
         $kits = dbe_cat_kits_visibles(dbe_cat_sitio());
         // Búsqueda por código ignorando espacios, puntos, guiones y mayúsculas.
-        if ($b = $req->get_param('buscar')) {
-            $norm = fn($s) => strtolower(preg_replace('/[\s\.\-_]+/', '', $s));
-            $q    = $norm($b);
-            $kits = array_filter($kits, fn($k) => strpos($norm(get_the_title($k)), $q) !== false);
+        if ($busqueda = $req->get_param('buscar')) {
+            $normalizar = fn($texto) => strtolower(preg_replace('/[\s\.\-_]+/', '', $texto));
+            $busqueda_normalizada = $normalizar($busqueda);
+            $kits = array_filter($kits, fn($kit_id) => strpos($normalizar(get_the_title($kit_id)), $busqueda_normalizada) !== false);
         }
         // Filtro por categoría de kit (slug).
-        if ($c = $req->get_param('categoria')) {
-            $t    = dbe_cat_resolver_termino($c, 'kit_categoria');
-            $kits = array_filter($kits, fn($k) => $t && has_term($t->term_id, 'kit_categoria', $k));
+        if ($categoria_pedida = $req->get_param('categoria')) {
+            $termino = dbe_cat_resolver_termino($categoria_pedida, 'kit_categoria');
+            $kits    = array_filter($kits, fn($kit_id) => $termino && has_term($termino->term_id, 'kit_categoria', $kit_id));
         }
         // Filtro por marca (slug).
-        if ($m = $req->get_param('marca')) {
-            $marca = get_page_by_path(sanitize_title($m), OBJECT, 'marca');
-            $kits  = array_filter($kits, fn($k) => $marca && in_array($marca->ID, dbe_cat_ids(get_field('kit_marcas', $k)), true));
+        if ($marca_pedida = $req->get_param('marca')) {
+            $marca = get_page_by_path(sanitize_title($marca_pedida), OBJECT, 'marca');
+            $kits  = array_filter($kits, fn($kit_id) => $marca && in_array($marca->ID, dbe_cat_ids(get_field('kit_marcas', $kit_id)), true));
         }
         return array_values(array_map('dbe_cat_kit_resumen', $kits));
     });
 
     // Ficha de kit: /kits/476-194-351
     dbe_cat_ruta('/kits/(?P<slug>[a-zA-Z0-9_\-\.]+)', function (WP_REST_Request $req) {
-        $kit = get_page_by_path(sanitize_title($req['slug']), OBJECT, 'kit');
-        $s   = dbe_cat_sitio();
+        $kit      = get_page_by_path(sanitize_title($req['slug']), OBJECT, 'kit');
+        $sitio_id = dbe_cat_sitio();
         // 404 si no existe o el sitio no lo ve.
-        if (!$kit || !in_array($kit->ID, dbe_cat_kits_visibles($s), true)) {
+        if (!$kit || !in_array($kit->ID, dbe_cat_kits_visibles($sitio_id), true)) {
             return new WP_Error('no_encontrado', 'Kit no encontrado.', ['status' => 404]);
         }
-        $d = dbe_cat_kit_resumen($kit->ID);
-        $d['idioma']       = dbe_cat_idioma();
-        $d['kit_detalles'] = (string) dbe_cat_campo('kit_detalles', $kit->ID);
+        $datos = dbe_cat_kit_resumen($kit->ID);
+        $datos['idioma']       = dbe_cat_idioma();
+        $datos['kit_detalles'] = (string) dbe_cat_campo('kit_detalles', $kit->ID);
         // Botón adicional opcional: null si está apagado o sin enlace.
-        $d['kit_boton']    = dbe_cat_boton(get_field('kit_boton_active', $kit->ID), get_field('kit_adicional_boton', $kit->ID), 'kit_adicional_boton_titulo', 'kit_adicional_boton_enlace');
-        $d['kit_marcas']   = array_map('dbe_cat_marca_resumen', dbe_cat_publicados(dbe_cat_ids(get_field('kit_marcas', $kit->ID))));
+        $datos['kit_boton']    = dbe_cat_boton(get_field('kit_boton_active', $kit->ID), get_field('kit_adicional_boton', $kit->ID), 'kit_adicional_boton_titulo', 'kit_adicional_boton_enlace');
+        $datos['kit_marcas']   = array_map('dbe_cat_marca_resumen', dbe_cat_publicados(dbe_cat_ids(get_field('kit_marcas', $kit->ID))));
         // Solo las bombas del kit que este sitio puede ver.
-        $d['kit_bombas']   = array_values(array_map('dbe_cat_bomba_resumen',
-            array_intersect(dbe_cat_ids(get_field('kit_bombas', $kit->ID)), dbe_cat_bombas_visibles($s))));
-        return $d;
+        $datos['kit_bombas']   = array_values(array_map('dbe_cat_bomba_resumen',
+            array_intersect(dbe_cat_ids(get_field('kit_bombas', $kit->ID)), dbe_cat_bombas_visibles($sitio_id))));
+        return $datos;
     });
 
     // Marcas con al menos una bomba visible: ?tecnologia=diafragma
     dbe_cat_ruta('/marcas', function (WP_REST_Request $req) {
         $marcas = dbe_cat_marcas_visibles(dbe_cat_sitio());
         // Filtro opcional por tecnología (slug nativo o traducido); si no existe, no devuelve nada.
-        if ($c = $req->get_param('tecnologia')) {
-            $t      = dbe_cat_resolver_termino($c, 'marca_tecnologia');
-            $marcas = array_filter($marcas, fn($m) => $t && has_term($t->term_id, 'marca_tecnologia', $m));
+        if ($tecnologia_pedida = $req->get_param('tecnologia')) {
+            $tecnologia = dbe_cat_resolver_termino($tecnologia_pedida, 'marca_tecnologia');
+            $marcas     = array_filter($marcas, fn($marca_id) => $tecnologia && has_term($tecnologia->term_id, 'marca_tecnologia', $marca_id));
         }
-        return array_values(array_map(function ($m) {
-            $d = dbe_cat_marca_resumen($m);
-            $d['marca_portada']     = dbe_cat_marca_portadas($m)[0]['imagen'] ?? null;   // primera portada
-            $d['marca_descripcion_corta'] = (string) dbe_cat_campo('marca_descripcion_corta', $m);
-            $d['bomba_categoria']   =dbe_cat_terminos($m, 'bomba_categoria');
-            $d['marca_tecnologia']  = dbe_cat_terminos($m, 'marca_tecnologia');
-            return $d;
+        return array_values(array_map(function ($marca_id) {
+            $datos = dbe_cat_marca_resumen($marca_id);
+            $datos['marca_portada']     = dbe_cat_marca_portadas($marca_id)[0]['imagen'] ?? null;   // primera portada
+            $datos['marca_color']       = dbe_cat_marca_color($marca_id);
+            $datos['marca_descripcion_corta'] = (string) dbe_cat_campo('marca_descripcion_corta', $marca_id);
+            $datos['bomba_categoria']   = dbe_cat_terminos($marca_id, 'bomba_categoria');
+            $datos['marca_tecnologia']  = dbe_cat_terminos($marca_id, 'marca_tecnologia');
+            return $datos;
         }, $marcas));
     });
 
     // Ficha de marca: /marcas/fta-pump
     dbe_cat_ruta('/marcas/(?P<slug>[a-zA-Z0-9_\-]+)', function (WP_REST_Request $req) {
-        $marca = get_page_by_path(sanitize_title($req['slug']), OBJECT, 'marca');
-        $s     = dbe_cat_sitio();
+        $marca    = get_page_by_path(sanitize_title($req['slug']), OBJECT, 'marca');
+        $sitio_id = dbe_cat_sitio();
         // 404 si no existe o el sitio no la ve.
-        if (!$marca || !in_array($marca->ID, dbe_cat_marcas_visibles($s), true)) {
+        if (!$marca || !in_array($marca->ID, dbe_cat_marcas_visibles($sitio_id), true)) {
             return new WP_Error('no_encontrada', 'Marca no encontrada.', ['status' => 404]);
         }
-        $id = $marca->ID;
-        $d  = dbe_cat_marca_resumen($id);
-        $d['marca_logo']              = array_column(dbe_cat_marca_logos($id), 'imagen');   // solo las URL
-        $d['marca_logos']             = dbe_cat_marca_logos($id);                           // con el ID de cada logo
-        $d['marca_portadas']          = dbe_cat_marca_portadas($id);                        // con el ID de cada portada
-        $d['marca_portada']           = $d['marca_portadas'][0]['imagen'] ?? null;          // primera portada (URL)
-        $d['idioma']                  = dbe_cat_idioma();
-        $d['marca_descripcion_corta'] = (string) dbe_cat_campo('marca_descripcion_corta', $id);
-        $d['marca_descripcion_larga'] = (string) dbe_cat_campo('marca_descripcion_larga', $id);
-        $d['marca_enlace_fabricante'] = (string) get_field('marca_enlace_fabricante', $id);
-        $d['marca_relacion']          = array_map('get_the_title', dbe_cat_publicados(dbe_cat_ids(get_field('marca_relacion', $id))));
-        $d['bomba_categoria']         = dbe_cat_terminos($id, 'bomba_categoria');
-        $d['marca_tecnologia']        = dbe_cat_terminos($id, 'marca_tecnologia');
+        $id    = $marca->ID;
+        $datos = dbe_cat_marca_resumen($id);
+        $datos['marca_logo']              = array_column(dbe_cat_marca_logos($id), 'imagen');   // solo las URL
+        $datos['marca_logos']             = dbe_cat_marca_logos($id);                           // con el ID de cada logo
+        $datos['marca_portadas']          = dbe_cat_marca_portadas($id);                        // con el ID de cada portada
+        $datos['marca_portada']           = $datos['marca_portadas'][0]['imagen'] ?? null;      // primera portada (URL)
+        $datos['idioma']                  = dbe_cat_idioma();
+        $datos['marca_descripcion_corta'] = (string) dbe_cat_campo('marca_descripcion_corta', $id);
+        $datos['marca_descripcion_larga'] = (string) dbe_cat_campo('marca_descripcion_larga', $id);
+        $datos['marca_enlace_fabricante'] = (string) get_field('marca_enlace_fabricante', $id);
+        $datos['marca_color']             = dbe_cat_marca_color($id);
+        $datos['marca_relacion']          = array_map('get_the_title', dbe_cat_publicados(dbe_cat_ids(get_field('marca_relacion', $id))));
+        $datos['bomba_categoria']         = dbe_cat_terminos($id, 'bomba_categoria');
+        $datos['marca_tecnologia']        = dbe_cat_terminos($id, 'marca_tecnologia');
         // Bombas y kits de la marca que este sitio puede ver.
-        $d['bombas'] = array_map('dbe_cat_bomba_resumen',
-            get_posts(dbe_cat_query_bombas($s, ['fields' => 'ids', 'meta_query' => [['key' => 'bomba_marca', 'value' => $id]]])));
-        $d['kits'] = array_values(array_map('dbe_cat_kit_resumen',
-            array_filter(dbe_cat_kits_visibles($s), fn($k) => in_array($id, dbe_cat_ids(get_field('kit_marcas', $k)), true))));
-        return $d;
+        $datos['bombas'] = array_map('dbe_cat_bomba_resumen',
+            get_posts(dbe_cat_query_bombas($sitio_id, ['fields' => 'ids', 'meta_query' => [['key' => 'bomba_marca', 'value' => $id]]])));
+        $datos['kits'] = array_values(array_map('dbe_cat_kit_resumen',
+            array_filter(dbe_cat_kits_visibles($sitio_id), fn($kit_id) => in_array($id, dbe_cat_ids(get_field('kit_marcas', $kit_id)), true))));
+        return $datos;
     });
 
     // Categorías de bomba y de kit, y tecnologías de marca
     dbe_cat_ruta('/categorias', function () {
-        // Formatea los términos de una taxonomía (la foto solo existe en las de bomba).
-        $fmt = function ($tax, $con_foto) {
-            $terms = get_terms(['taxonomy' => $tax, 'hide_empty' => false]);
-            if (is_wp_error($terms)) return [];
-            return array_map(fn($t) => array_filter([
-                'slug'        => dbe_cat_slug_termino($t),
-                'slug_base'   => $t->slug,
-                'titulo'      => dbe_cat_termino_texto($t, 'titulo', $t->name),
-                'descripcion' => dbe_cat_termino_texto($t, 'descripcion', $t->description),
-                'descripcion_larga' => dbe_cat_termino_texto($t, 'descripcion_larga', ''),
-                'padre'       => $t->parent ? (($p = get_term($t->parent)) && !is_wp_error($p) ? dbe_cat_slug_termino($p) : null) : null,
-                'foto'        => $con_foto ? (get_field('bomba_categoria_foto', $t) ?: null) : false,
-            ], fn($v) => $v !== false), $terms);
+        // Formatea los términos de una taxonomía (la foto solo existe en las de bomba; la descripción larga, en las categorías).
+        $formatear = function ($taxonomia, $con_foto, $con_larga = true) {
+            $terminos = get_terms(['taxonomy' => $taxonomia, 'hide_empty' => false]);
+            if (is_wp_error($terminos)) return [];
+            return array_map(fn($termino) => array_filter([
+                'slug'        => dbe_cat_slug_termino($termino),
+                'slug_base'   => $termino->slug,
+                'titulo'      => dbe_cat_termino_texto($termino, 'titulo', $termino->name),
+                'descripcion' => dbe_cat_termino_texto($termino, 'descripcion', $termino->description),
+                'descripcion_larga' => $con_larga ? dbe_cat_termino_texto($termino, 'descripcion_larga', '') : false,
+                'padre'       => $termino->parent ? (($padre = get_term($termino->parent)) && !is_wp_error($padre) ? dbe_cat_slug_termino($padre) : null) : null,
+                'foto'        => $con_foto ? (get_field('bomba_categoria_foto', $termino) ?: null) : false,
+            ], fn($valor) => $valor !== false), $terminos);
         };
-        return ['idioma' => dbe_cat_idioma(), 'bomba_categoria' => $fmt('bomba_categoria', true), 'kit_categoria' => $fmt('kit_categoria', false),
-                'marca_tecnologia' => $fmt('marca_tecnologia', false)];
+        return ['idioma' => dbe_cat_idioma(), 'bomba_categoria' => $formatear('bomba_categoria', true), 'kit_categoria' => $formatear('kit_categoria', false),
+                'marca_tecnologia' => $formatear('marca_tecnologia', false, false)];
     });
 
     // Cambios desde una fecha (respaldo si se pierde un aviso): ?desde=2026-11-12T00:00:00Z
@@ -604,20 +611,20 @@ add_action('rest_api_init', function () {
             'post_status' => ['publish', 'draft', 'pending', 'private', 'future', 'trash'],
             'date_query' => [['column' => 'post_modified_gmt', 'after' => gmdate('Y-m-d H:i:s', $desde)]],
         ]);
-        $out = array_map(fn($id) => [
+        $cambios = array_map(fn($id) => [
             'tipo' => get_post_type($id), 'id' => (int) $id, 'slug' => dbe_cat_slug($id),
             'accion' => get_post_status($id) === 'publish' ? 'actualizado' : 'retirado',
             'updated_at' => get_post_modified_time('c', true, $id),
         ], $ids);
         // Se suman los borrados definitivos, que ya no existen para consultarlos.
-        foreach ((array) get_option('dbe_catalogo_borrados', []) as $b) {
-            if (strtotime($b['updated_at']) > $desde) $out[] = $b;
+        foreach ((array) get_option('dbe_catalogo_borrados', []) as $borrado) {
+            if (strtotime($borrado['updated_at']) > $desde) $cambios[] = $borrado;
         }
         // Y el cambio de reglas de la propia ficha del sitio.
         if (get_post_modified_time('U', true, dbe_cat_sitio()) > $desde) {
-            $out[] = ['tipo' => 'sitio', 'id' => dbe_cat_sitio(), 'slug' => '', 'accion' => 'reglas', 'updated_at' => get_post_modified_time('c', true, dbe_cat_sitio())];
+            $cambios[] = ['tipo' => 'sitio', 'id' => dbe_cat_sitio(), 'slug' => '', 'accion' => 'reglas', 'updated_at' => get_post_modified_time('c', true, dbe_cat_sitio())];
         }
-        return $out;
+        return $cambios;
     }, false);
 });
 
@@ -633,7 +640,7 @@ function dbe_cat_payload($post, $accion) {
 // Lista de avisos pendientes de esta petición: dbe_cat_cola() la lee, dbe_cat_cola($item) agrega, dbe_cat_cola(null, true) la vacía.
 function dbe_cat_cola($item = null, $vaciar = false) {
     static $cola = [];
-    if ($vaciar) { $c = $cola; $cola = []; return $c; }
+    if ($vaciar) { $pendientes = $cola; $cola = []; return $pendientes; }
     if ($item !== null) $cola[] = $item;
     return $cola;
 }
@@ -645,8 +652,8 @@ function dbe_cat_avisar(array $sitios, array $payload) {
     $firma = $payload['tipo'] . $payload['id'] . $payload['accion'];
     if (isset($hecho[$firma])) return;
     $hecho[$firma] = true;
-    foreach ($sitios as $s) {
-        if (get_field('sitio_webhook_url', $s)) dbe_cat_cola([(int) $s, $payload]);
+    foreach ($sitios as $sitio_id) {
+        if (get_field('sitio_webhook_url', $sitio_id)) dbe_cat_cola([(int) $sitio_id, $payload]);
     }
     // La cola se envía al terminar la petición (se registra una sola vez).
     if (!has_action('shutdown', 'dbe_cat_enviar_cola')) add_action('shutdown', 'dbe_cat_enviar_cola', 5);
@@ -662,9 +669,9 @@ function dbe_cat_enviar_cola() {
     elseif (function_exists('litespeed_finish_request')) litespeed_finish_request();
     foreach ($cola as $item) {
         [$sitio, $payload] = $item;
-        $r = dbe_cat_enviar_webhook($sitio, $payload);
+        $resultado = dbe_cat_enviar_webhook($sitio, $payload);
         // Si falla, el reintento 2 sale por WP-Cron a los 5 min (el 3 a los 10 min).
-        if (strpos($r, 'HTTP 2') !== 0) {
+        if (strpos($resultado, 'HTTP 2') !== 0) {
             wp_schedule_single_event(time() + 300, 'dbe_catalogo_webhook', [$sitio, $payload, 2]);
         }
     }
@@ -694,8 +701,8 @@ function dbe_cat_enviar_webhook($sitio_id, array $payload) {
 // Tarea de WP-Cron solo para REINTENTOS: reenvía el aviso fallido (intentos 2 y 3, a los 5 y 10 min).
 add_action('dbe_catalogo_webhook', function ($sitio_id, $payload, $intento) {
     if (get_post_status($sitio_id) !== 'publish') return;
-    $r = dbe_cat_enviar_webhook($sitio_id, $payload);
-    $ok = strpos($r, 'HTTP 2') === 0;
+    $resultado = dbe_cat_enviar_webhook($sitio_id, $payload);
+    $ok = strpos($resultado, 'HTTP 2') === 0;
     if (!$ok && $intento < 3) {
         wp_schedule_single_event(time() + 300 * $intento, 'dbe_catalogo_webhook', [$sitio_id, $payload, $intento + 1]);
     }
@@ -721,20 +728,20 @@ add_action('save_post', function ($id, $post) {
 add_action('before_delete_post', function ($id) {
     $post = get_post($id);
     if (!$post || !in_array($post->post_type, DBE_CAT_TIPOS, true)) return;
-    $p = dbe_cat_payload($post, 'retirado');
+    $aviso = dbe_cat_payload($post, 'retirado');
     // Anota el borrado (máx. 500) para que /cambios pueda informarlo después.
-    $log = array_slice(array_merge([$p], (array) get_option('dbe_catalogo_borrados', [])), 0, 500);
+    $log = array_slice(array_merge([$aviso], (array) get_option('dbe_catalogo_borrados', [])), 0, 500);
     update_option('dbe_catalogo_borrados', $log, false);
     dbe_cat_cache_limpiar();
-    dbe_cat_avisar(dbe_cat_sitios_activos(), $p);
+    dbe_cat_avisar(dbe_cat_sitios_activos(), $aviso);
 });
 
 // Categorías: al crear, editar o borrar un término, limpia la caché y avisa a los sitios.
-foreach (['bomba_categoria', 'kit_categoria', 'marca_tecnologia'] as $tax) {
-    foreach (['created_', 'edited_', 'delete_'] as $ev) {
-        add_action($ev . $tax, function ($term_id) use ($tax) {
+foreach (['bomba_categoria', 'kit_categoria', 'marca_tecnologia'] as $taxonomia) {
+    foreach (['created_', 'edited_', 'delete_'] as $evento) {
+        add_action($evento . $taxonomia, function ($term_id) use ($taxonomia) {
             dbe_cat_cache_limpiar();
-            dbe_cat_avisar(dbe_cat_sitios_activos(), ['tipo' => $tax, 'id' => (int) $term_id, 'slug' => '',
+            dbe_cat_avisar(dbe_cat_sitios_activos(), ['tipo' => $taxonomia, 'id' => (int) $term_id, 'slug' => '',
                 'accion' => 'actualizado', 'updated_at' => gmdate('c')]);
         });
     }
@@ -750,10 +757,10 @@ add_filter('wp_insert_post_data', function ($data, $postarr) {
     if ($codigo === '') return $data;
     global $wpdb;
     // Busca otro kit (distinto de este) con el mismo título.
-    $dup = $wpdb->get_var($wpdb->prepare(
+    $duplicado = $wpdb->get_var($wpdb->prepare(
         "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'kit' AND post_status NOT IN ('trash','auto-draft','inherit')
          AND post_title = %s AND ID <> %d LIMIT 1", $codigo, (int) ($postarr['ID'] ?? 0)));
-    if ($dup) {
+    if ($duplicado) {
         $data['post_status'] = 'draft';
         dbe_cat_aviso_admin('warning', sprintf('El código «%s» ya existe en otro kit. Este kit quedó como borrador.', $codigo));
     }
@@ -762,14 +769,14 @@ add_filter('wp_insert_post_data', function ($data, $postarr) {
 
 // El slug traducido de una categoría no puede repetirse ni chocar con el slug nativo de otra de la misma taxonomía.
 add_filter('acf/validate_value', function ($valido, $valor, $campo) {
-    if ($valido !== true || !preg_match('/^(bomba_categoria|kit_categoria|marca_tecnologia)_slug_[a-z]{2}$/', (string) ($campo['name'] ?? ''), $m)) return $valido;
-    $tax = $m[1];
+    if ($valido !== true || !preg_match('/^(bomba_categoria|kit_categoria|marca_tecnologia)_slug_[a-z]{2}$/', (string) ($campo['name'] ?? ''), $coincidencias)) return $valido;
+    $taxonomia = $coincidencias[1];
     $slug = sanitize_title((string) $valor);
     if ($slug === '') return $valido;
     $propio = isset($_POST['tag_ID']) ? (int) $_POST['tag_ID'] : 0; // término que se está editando
-    $nativo = get_term_by('slug', $slug, $tax);
+    $nativo = get_term_by('slug', $slug, $taxonomia);
     if ($nativo && (int) $nativo->term_id !== $propio) return 'Ese slug ya lo usa otra categoría.';
-    $otro = get_terms(['taxonomy' => $tax, 'hide_empty' => false, 'exclude' => $propio ? [$propio] : [], 'number' => 1,
+    $otro = get_terms(['taxonomy' => $taxonomia, 'hide_empty' => false, 'exclude' => $propio ? [$propio] : [], 'number' => 1,
         'meta_query' => [['key' => $campo['name'], 'value' => $slug]]]);
     if ($otro && !is_wp_error($otro)) return 'Ese slug ya lo usa otra categoría.';
     return $valido;
@@ -797,10 +804,10 @@ function dbe_cat_aviso_admin($tipo, $msg) {
 
 // Muestra (y borra) el mensaje pendiente del usuario en el panel de administración.
 add_action('admin_notices', function () {
-    $k = 'dbe_catalogo_aviso_' . get_current_user_id();
-    if ($a = get_transient($k)) {
-        delete_transient($k);
-        printf('<div class="notice notice-%s is-dismissible"><p>%s</p></div>', esc_attr($a[0]), esc_html($a[1]));
+    $clave = 'dbe_catalogo_aviso_' . get_current_user_id();
+    if ($aviso = get_transient($clave)) {
+        delete_transient($clave);
+        printf('<div class="notice notice-%s is-dismissible"><p>%s</p></div>', esc_attr($aviso[0]), esc_html($aviso[1]));
     }
 });
 
@@ -834,8 +841,8 @@ add_action('admin_post_dbe_catalogo_probar_webhook', function () {
     $id = (int) ($_GET['sitio'] ?? 0);
     check_admin_referer('dbe_catalogo_probar_' . $id);
     if (!current_user_can('edit_post', $id)) wp_die('Sin permiso.');
-    $r = dbe_cat_enviar_webhook($id, ['tipo' => 'prueba', 'id' => 0, 'slug' => '', 'accion' => 'prueba', 'updated_at' => gmdate('c')]);
-    dbe_cat_aviso_admin(strpos($r, 'HTTP 2') === 0 ? 'success' : 'error', 'Aviso de prueba: ' . $r);
+    $resultado = dbe_cat_enviar_webhook($id, ['tipo' => 'prueba', 'id' => 0, 'slug' => '', 'accion' => 'prueba', 'updated_at' => gmdate('c')]);
+    dbe_cat_aviso_admin(strpos($resultado, 'HTTP 2') === 0 ? 'success' : 'error', 'Aviso de prueba: ' . $resultado);
     wp_safe_redirect(get_edit_post_link($id, 'url'));
     exit;
 });

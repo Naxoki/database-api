@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo Cliente
  * Description: Conecta este sitio con el catálogo central de bombas. Usa dbe_catalogo('bombas/f05m') en las plantillas. Un solo archivo: funciona como plugin de WordPress y como include en PHP nativo.
- * Version: 3.0.0
+ * Version: 3.0.1
  * Requires PHP: 7.4
  *
  * USO EN WORDPRESS
@@ -26,7 +26,7 @@
 // Evita cargar el archivo dos veces (por ejemplo plugin activo + require_once).
 if (defined('DBE_CLI_VERSION')) return;
 // Versión de este cliente (debe coincidir con "Version:" de arriba).
-define('DBE_CLI_VERSION', '3.0.0');
+define('DBE_CLI_VERSION', '3.0.1');
 // true si corre dentro de WordPress, false si es PHP nativo.
 define('DBE_CLI_WP', defined('ABSPATH'));
 
@@ -43,16 +43,16 @@ function dbe_cli_conf($clave) {
     if (defined($const)) return constant($const);
     // WordPress: ajustes guardados en Ajustes → Catálogo.
     if (DBE_CLI_WP) {
-        $o = get_option('dbe_catalogo_cliente', []);
-        return $o[$clave] ?? '';
+        $ajustes = get_option('dbe_catalogo_cliente', []);
+        return $ajustes[$clave] ?? '';
     }
     // PHP nativo: archivo catalogo-config.php junto a este (devuelve un array), leído una sola vez.
-    static $cfg = null;
-    if ($cfg === null) {
-        $f   = __DIR__ . '/catalogo-config.php';
-        $cfg = is_file($f) ? (array) include $f : [];
+    static $config = null;
+    if ($config === null) {
+        $archivo_config = __DIR__ . '/catalogo-config.php';
+        $config = is_file($archivo_config) ? (array) include $archivo_config : [];
     }
-    if (isset($cfg[$clave])) return $cfg[$clave];
+    if (isset($config[$clave])) return $config[$clave];
     // Valores por defecto de PHP nativo.
     if ($clave === 'url')       return 'https://dev.epumparts.cl/wp-json/dbe-catalogo/v1/';
     if ($clave === 'cache_dir') return __DIR__ . '/cache-catalogo';
@@ -166,8 +166,8 @@ if (DBE_CLI_WP) {
 
     // PHP nativo: borra todas las copias locales.
     function dbe_catalogo_limpiar_cache() {
-        foreach (glob(((string) dbe_cli_conf('cache_dir')) . '/*.json') ?: [] as $f) {
-            @unlink($f);
+        foreach (glob(((string) dbe_cli_conf('cache_dir')) . '/*.json') ?: [] as $archivo) {
+            @unlink($archivo);
         }
     }
 }
@@ -268,9 +268,9 @@ if (DBE_CLI_WP) {
     // Registra la opción donde se guardan la URL y la clave, limpiándolas al guardar.
     add_action('admin_init', function () {
         register_setting('dbe_catalogo_cliente', 'dbe_catalogo_cliente', [
-            'sanitize_callback' => fn($v) => [
-                'url'    => esc_url_raw(trim($v['url'] ?? '')),
-                'key'    => sanitize_text_field($v['key'] ?? ''),
+            'sanitize_callback' => fn($valores) => [
+                'url'    => esc_url_raw(trim($valores['url'] ?? '')),
+                'key'    => sanitize_text_field($valores['key'] ?? ''),
             ],
         ]);
     });
@@ -286,12 +286,12 @@ if (DBE_CLI_WP) {
 
     // Dibuja la página de ajustes: formulario, URL del webhook, estado de la conexión y botón de caché.
     function dbe_cli_pagina() {
-        $o = get_option('dbe_catalogo_cliente', []);
+        $ajustes = get_option('dbe_catalogo_cliente', []);
         // Imprime una fila del formulario; se deshabilita si el valor viene de wp-config.php.
-        $campo = function ($k, $label, $ph) use ($o) {
-            $const = defined('DBE_CATALOGO_' . strtoupper($k));
+        $campo = function ($clave, $label, $placeholder) use ($ajustes) {
+            $const = defined('DBE_CATALOGO_' . strtoupper($clave));
             printf('<tr><th><label>%s</label></th><td><input class="regular-text" name="dbe_catalogo_cliente[%s]" value="%s" placeholder="%s" %s>%s</td></tr>',
-                esc_html($label), esc_attr($k), esc_attr($o[$k] ?? ''), esc_attr($ph),
+                esc_html($label), esc_attr($clave), esc_attr($ajustes[$clave] ?? ''), esc_attr($placeholder),
                 $const ? 'disabled' : '', $const ? ' <em>definido en wp-config.php</em>' : '');
         };
         echo '<div class="wrap"><h1>Catálogo</h1>';
@@ -344,10 +344,10 @@ if (DBE_CLI_WP) {
         $bombas = dbe_catalogo('bombas');
         if (!$bombas) return '<p>No se pudo leer el catálogo. Revisa Ajustes → Catálogo.</p>';
         $html = '<ul>';
-        foreach ($bombas as $b) {
+        foreach ($bombas as $bomba) {
             $html .= sprintf('<li><img src="%s" alt="" style="width:60px;vertical-align:middle"> <strong>%s</strong> · %s · %s</li>',
-                esc_url($b['bomba_foto'] ?? ''), esc_html($b['bomba_titulo']),
-                esc_html($b['bomba_titulo_largo']), esc_html($b['bomba_marca']['marca_titulo'] ?? ''));
+                esc_url($bomba['bomba_foto'] ?? ''), esc_html($bomba['bomba_titulo']),
+                esc_html($bomba['bomba_titulo_largo']), esc_html($bomba['bomba_marca']['marca_titulo'] ?? ''));
         }
         return $html . '</ul>';
     });
