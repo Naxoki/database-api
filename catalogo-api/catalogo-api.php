@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.5.2
+ * Version: 2.5.4
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.5.2');
+define('DBE_CAT_VERSION', '2.5.4');
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
 define('DBE_CAT_IDIOMAS', ['es', 'en']);
 // Idioma base: respaldo cuando falta una traducción.
@@ -191,6 +191,11 @@ function dbe_cat_campo($base, $origen) {
     return $valor;
 }
 
+// Filas de un repeater como lista de arrays. ACF devuelve false si está vacío y (array) false daría [false]: aquí da [].
+function dbe_cat_filas($valor) {
+    return is_array($valor) ? array_values(array_filter($valor, 'is_array')) : [];
+}
+
 // Lee un subcampo traducible de una fila de repeater: base_{idioma}, con respaldo al idioma base.
 function dbe_cat_fila(array $fila, $base) {
     $idioma = dbe_cat_idioma();
@@ -314,7 +319,7 @@ function dbe_cat_bomba_resumen($id) {
         'bomba_titulo'       => get_the_title($id),
         'bomba_titulo_corto' => (string) dbe_cat_campo('bomba_titulo_corto', $id),
         'bomba_titulo_largo' => (string) dbe_cat_campo('bomba_titulo_largo', $id),
-        'bomba_foto'         => dbe_cat_bomba_foto((array) get_field('bomba_galeria', $id)),
+        'bomba_foto'         => dbe_cat_bomba_foto(dbe_cat_filas(get_field('bomba_galeria', $id))),
         'bomba_marca'        => dbe_cat_marca_resumen((int) get_field('bomba_marca', $id)),
         'bomba_categoria'    => dbe_cat_terminos($id, 'bomba_categoria'),
         'updated_at'         => get_post_modified_time('c', true, $id),
@@ -346,7 +351,7 @@ function dbe_cat_bomba_completa($id) {
     $datos['bomba_botones_extras'] = array_values(array_filter(array_map(fn($boton) => [
         'titulo' => (string) dbe_cat_fila($boton, 'bomba_botones_extras_titulo'),
         'enlace' => trim((string) ($boton['bomba_botones_extras_enlace'] ?? '')),
-    ], (array) get_field('bomba_botones_extras', $id)), fn($item) => $item['enlace'] !== ''));
+    ], dbe_cat_filas(get_field('bomba_botones_extras', $id))), fn($item) => $item['enlace'] !== ''));
 
     // Galería de imágenes con su botón opcional (textos en el idioma de la petición).
     $datos['bomba_galeria'] = array_map(fn($foto) => [
@@ -354,7 +359,7 @@ function dbe_cat_bomba_completa($id) {
         'titulo'      => (string) dbe_cat_fila($foto, 'bomba_galeria_titulo'),
         'descripcion' => (string) dbe_cat_fila($foto, 'bomba_galeria_descripcion'),
         'boton'       => dbe_cat_boton($foto['bomba_imagen_boton_active'] ?? false, $foto['bomba_galeria_boton'] ?? null, 'bomba_galeria_boton_titulo', 'bomba_galeria_boton_enlace'),
-    ], (array) get_field('bomba_galeria', $id));
+    ], dbe_cat_filas(get_field('bomba_galeria', $id)));
 
     // Especificaciones: acepta el nombre recomendado o el actual ("grupos")
     $grupos = get_field('bomba_especificaciones', $id) ?: get_field('grupos', $id);
@@ -363,9 +368,9 @@ function dbe_cat_bomba_completa($id) {
         'items'  => array_map(fn($item) => [
             'etiqueta' => (string) dbe_cat_fila($item, 'etiqueta'),
             'valor'    => (string) dbe_cat_fila($item, 'valor'),
-        ], (array) ($grupo['items'] ?? [])),
+        ], dbe_cat_filas($grupo['items'] ?? [])),
         'nota'   => (string) dbe_cat_fila($grupo, 'nota'),
-    ], (array) $grupos);
+    ], dbe_cat_filas($grupos));
 
     // Secciones de imágenes (Curva, Explotado, Repuestos, Dimensiones...)
     $datos['bomba_secciones'] = array_map(fn($seccion) => [
@@ -374,15 +379,15 @@ function dbe_cat_bomba_completa($id) {
             'imagen'      => $foto['imagen'] ?? null,
             'titulo'      => (string) dbe_cat_fila($foto, 'titulo'),
             'descripcion' => (string) dbe_cat_fila($foto, 'descripcion'),
-        ], (array) ($seccion['imagenes'] ?? [])),
-    ], (array) get_field('bomba_tabs_rep', $id));
+        ], dbe_cat_filas($seccion['imagenes'] ?? [])),
+    ], dbe_cat_filas(get_field('bomba_tabs_rep', $id)));
 
     // Documentos descargables (fichas técnicas, manuales...): solo las filas que tienen archivo.
     $datos['bomba_documentos'] = array_values(array_filter(array_map(fn($documento) => [
         'titulo'  => (string) dbe_cat_fila($documento, 'bomba_documento_titulo'),
         'imagen'  => dbe_cat_url_archivo($documento['bomba_documento_imagen'] ?? '') ?: null,
         'archivo' => dbe_cat_url_archivo($documento['bomba_documento_archivo'] ?? ''),
-    ], (array) get_field('bomba_documentos', $id)), fn($item) => $item['archivo'] !== ''));
+    ], dbe_cat_filas(get_field('bomba_documentos', $id))), fn($item) => $item['archivo'] !== ''));
 
     // Kits relacionados y bombas equivalentes (solo las publicadas).
     $datos['bomba_kits']         = array_map('dbe_cat_kit_resumen', $kits);
@@ -428,7 +433,13 @@ function dbe_cat_ruta($ruta, callable $fn, $cachear = true) {
             unset($parametros['key'], $parametros['idioma']);
             ksort($parametros);
             $clave = $ruta . '|' . $idioma . '|' . wp_json_encode($req->get_url_params()) . wp_json_encode($parametros);
-            $data  = $cachear ? dbe_cat_cache($clave, fn() => $fn($req)) : $fn($req);
+            // Un error fatal al armar la respuesta se devuelve como JSON (500) con el detalle, en vez de la página de error de WordPress.
+            try {
+                $data = $cachear ? dbe_cat_cache($clave, fn() => $fn($req)) : $fn($req);
+            } catch (Throwable $error) {
+                error_log('[dbe-catalogo] ' . $ruta . ': ' . $error->getMessage() . ' en ' . $error->getFile() . ':' . $error->getLine());
+                return new WP_Error('error_interno', get_class($error) . ': ' . $error->getMessage() . ' (' . basename($error->getFile()) . ':' . $error->getLine() . ')', ['status' => 500]);
+            }
             if (is_wp_error($data)) return $data;
             $res = rest_ensure_response($data);
             $res->header('Cache-Control', 'private, max-age=300');
