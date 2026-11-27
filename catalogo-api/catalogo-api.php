@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.5.4
+ * Version: 2.7.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.5.4');
+define('DBE_CAT_VERSION', '2.7.0');
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
 define('DBE_CAT_IDIOMAS', ['es', 'en']);
 // Idioma base: respaldo cuando falta una traducción.
@@ -191,6 +191,11 @@ function dbe_cat_campo($base, $origen) {
     return $valor;
 }
 
+// Texto para la respuesta: el texto tal cual, o null si está vacío (los textos vacíos nunca salen como "").
+function dbe_cat_texto($valor) {
+    return dbe_cat_vacio($valor) ? null : (string) $valor;
+}
+
 // Filas de un repeater como lista de arrays. ACF devuelve false si está vacío y (array) false daría [false]: aquí da [].
 function dbe_cat_filas($valor) {
     return is_array($valor) ? array_values(array_filter($valor, 'is_array')) : [];
@@ -207,7 +212,7 @@ function dbe_cat_fila(array $fila, $base) {
 // Texto traducido de un término (campo {taxonomía}_{campo}_{idioma}); si no hay, usa el nombre/descripción nativos.
 function dbe_cat_termino_texto($termino, $campo, $nativo) {
     $valor = dbe_cat_campo($termino->taxonomy . '_' . $campo, $termino);
-    return dbe_cat_vacio($valor) ? (string) $nativo : (string) $valor;
+    return dbe_cat_texto(dbe_cat_vacio($valor) ? $nativo : $valor);
 }
 
 /* ==================================================================
@@ -256,7 +261,7 @@ function dbe_cat_marca_logos($id) {
     $logos = [];
     foreach ((array) get_field('marca_logo', $id) as $fila) {
         $imagen = dbe_cat_url_archivo($fila['marca_logo_imagen'] ?? ($fila['imagen'] ?? ''));
-        if ($imagen !== '') $logos[] = ['imagen' => $imagen, 'id_logo' => (string) ($fila['marca_logo_id_logo'] ?? '')];
+        if ($imagen !== '') $logos[] = ['imagen' => $imagen, 'id_logo' => dbe_cat_texto($fila['marca_logo_id_logo'] ?? '')];
     }
     return $logos;
 }
@@ -271,7 +276,7 @@ function dbe_cat_marca_portadas($id) {
     $portadas = [];
     foreach ((array) get_field('marca_portada', $id) as $fila) {
         $imagen = dbe_cat_url_archivo($fila['marca_portada_imagen'] ?? '');
-        if ($imagen !== '') $portadas[] = ['imagen' => $imagen, 'id_portada' => (string) ($fila['marca_portada_id'] ?? '')];
+        if ($imagen !== '') $portadas[] = ['imagen' => $imagen, 'id_portada' => dbe_cat_texto($fila['marca_portada_id'] ?? '')];
     }
     return $portadas;
 }
@@ -281,7 +286,7 @@ function dbe_cat_boton($activo, $grupo, $base_titulo, $base_enlace) {
     if (empty($activo) || !is_array($grupo)) return null;
     $enlace = trim((string) ($grupo[$base_enlace] ?? ''));
     if ($enlace === '') return null;
-    return ['titulo' => (string) dbe_cat_fila($grupo, $base_titulo), 'enlace' => $enlace];
+    return ['titulo' => dbe_cat_texto(dbe_cat_fila($grupo, $base_titulo)), 'enlace' => $enlace];
 }
 
 // Datos básicos de una marca (id, slug, nombre y primer logo).
@@ -317,8 +322,8 @@ function dbe_cat_bomba_resumen($id) {
         'id'                 => (int) $id,
         'slug'               => dbe_cat_slug($id),
         'bomba_titulo'       => get_the_title($id),
-        'bomba_titulo_corto' => (string) dbe_cat_campo('bomba_titulo_corto', $id),
-        'bomba_titulo_largo' => (string) dbe_cat_campo('bomba_titulo_largo', $id),
+        'bomba_titulo_corto' => dbe_cat_texto(dbe_cat_campo('bomba_titulo_corto', $id)),
+        'bomba_titulo_largo' => dbe_cat_texto(dbe_cat_campo('bomba_titulo_largo', $id)),
         'bomba_foto'         => dbe_cat_bomba_foto(dbe_cat_filas(get_field('bomba_galeria', $id))),
         'bomba_marca'        => dbe_cat_marca_resumen((int) get_field('bomba_marca', $id)),
         'bomba_categoria'    => dbe_cat_terminos($id, 'bomba_categoria'),
@@ -332,7 +337,7 @@ function dbe_cat_kit_resumen($id) {
         'id'              => (int) $id,
         'slug'            => dbe_cat_slug($id),
         'kit_codigo'      => get_the_title($id),
-        'kit_descripcion' => (string) dbe_cat_campo('kit_descripcion', $id),
+        'kit_descripcion' => dbe_cat_texto(dbe_cat_campo('kit_descripcion', $id)),
         'kit_imagen'      => get_field('kit_imagen', $id) ?: null,
         'kit_categoria'   => dbe_cat_terminos($id, 'kit_categoria'),
         'updated_at'      => get_post_modified_time('c', true, $id),
@@ -346,45 +351,45 @@ function dbe_cat_bomba_completa($id) {
     $datos['idioma'] = dbe_cat_idioma();   // idioma aplicado a los textos de esta ficha
 
     // Datos propios de la ficha: descripción (traducible), nomenclatura y botones extras con enlace.
-    $datos['bomba_descripcion']  = (string) dbe_cat_campo('bomba_descripcion', $id);
-    $datos['bomba_nomenclatura'] = (string) get_field('bomba_nomenclatura', $id);
+    $datos['bomba_descripcion']  = dbe_cat_texto(dbe_cat_campo('bomba_descripcion', $id));
+    $datos['bomba_nomenclatura'] = dbe_cat_texto(get_field('bomba_nomenclatura', $id));
     $datos['bomba_botones_extras'] = array_values(array_filter(array_map(fn($boton) => [
-        'titulo' => (string) dbe_cat_fila($boton, 'bomba_botones_extras_titulo'),
+        'titulo' => dbe_cat_texto(dbe_cat_fila($boton, 'bomba_botones_extras_titulo')),
         'enlace' => trim((string) ($boton['bomba_botones_extras_enlace'] ?? '')),
     ], dbe_cat_filas(get_field('bomba_botones_extras', $id))), fn($item) => $item['enlace'] !== ''));
 
     // Galería de imágenes con su botón opcional (textos en el idioma de la petición).
     $datos['bomba_galeria'] = array_map(fn($foto) => [
         'imagen'      => dbe_cat_url_archivo($foto['bomba_galeria_imagen'] ?? '') ?: null,
-        'titulo'      => (string) dbe_cat_fila($foto, 'bomba_galeria_titulo'),
-        'descripcion' => (string) dbe_cat_fila($foto, 'bomba_galeria_descripcion'),
+        'titulo'      => dbe_cat_texto(dbe_cat_fila($foto, 'bomba_galeria_titulo')),
+        'descripcion' => dbe_cat_texto(dbe_cat_fila($foto, 'bomba_galeria_descripcion')),
         'boton'       => dbe_cat_boton($foto['bomba_imagen_boton_active'] ?? false, $foto['bomba_galeria_boton'] ?? null, 'bomba_galeria_boton_titulo', 'bomba_galeria_boton_enlace'),
     ], dbe_cat_filas(get_field('bomba_galeria', $id)));
 
     // Especificaciones: acepta el nombre recomendado o el actual ("grupos")
     $grupos = get_field('bomba_especificaciones', $id) ?: get_field('grupos', $id);
     $datos['bomba_especificaciones'] = array_map(fn($grupo) => [
-        'titulo' => (string) dbe_cat_fila($grupo, 'variante'),
+        'titulo' => dbe_cat_texto(dbe_cat_fila($grupo, 'variante')),
         'items'  => array_map(fn($item) => [
-            'etiqueta' => (string) dbe_cat_fila($item, 'etiqueta'),
-            'valor'    => (string) dbe_cat_fila($item, 'valor'),
+            'etiqueta' => dbe_cat_texto(dbe_cat_fila($item, 'etiqueta')),
+            'valor'    => dbe_cat_texto(dbe_cat_fila($item, 'valor')),
         ], dbe_cat_filas($grupo['items'] ?? [])),
-        'nota'   => (string) dbe_cat_fila($grupo, 'nota'),
+        'nota'   => dbe_cat_texto(dbe_cat_fila($grupo, 'nota')),
     ], dbe_cat_filas($grupos));
 
     // Secciones de imágenes (Curva, Explotado, Repuestos, Dimensiones...)
     $datos['bomba_secciones'] = array_map(fn($seccion) => [
-        'titulo'   => (string) dbe_cat_fila($seccion, 'titulo_seccion'),
+        'titulo'   => dbe_cat_texto(dbe_cat_fila($seccion, 'titulo_seccion')),
         'imagenes' => array_map(fn($foto) => [
-            'imagen'      => $foto['imagen'] ?? null,
-            'titulo'      => (string) dbe_cat_fila($foto, 'titulo'),
-            'descripcion' => (string) dbe_cat_fila($foto, 'descripcion'),
+            'imagen'      => dbe_cat_url_archivo($foto['imagen'] ?? '') ?: null,
+            'titulo'      => dbe_cat_texto(dbe_cat_fila($foto, 'titulo')),
+            'descripcion' => dbe_cat_texto(dbe_cat_fila($foto, 'descripcion')),
         ], dbe_cat_filas($seccion['imagenes'] ?? [])),
     ], dbe_cat_filas(get_field('bomba_tabs_rep', $id)));
 
     // Documentos descargables (fichas técnicas, manuales...): solo las filas que tienen archivo.
     $datos['bomba_documentos'] = array_values(array_filter(array_map(fn($documento) => [
-        'titulo'  => (string) dbe_cat_fila($documento, 'bomba_documento_titulo'),
+        'titulo'  => dbe_cat_texto(dbe_cat_fila($documento, 'bomba_documento_titulo')),
         'imagen'  => dbe_cat_url_archivo($documento['bomba_documento_imagen'] ?? '') ?: null,
         'archivo' => dbe_cat_url_archivo($documento['bomba_documento_archivo'] ?? ''),
     ], dbe_cat_filas(get_field('bomba_documentos', $id))), fn($item) => $item['archivo'] !== ''));
@@ -457,9 +462,10 @@ add_action('rest_api_init', function () {
         $sitio_id = dbe_cat_sitio();
         return [
             'sitio'   => get_the_title($sitio_id),
+            // Siempre listas; lista vacía = sin restricción (ve todas).
             'reglas'  => [
-                'marcas'     => array_map('get_the_title', dbe_cat_ids(get_field('sitio_marcas', $sitio_id))) ?: 'todas',
-                'categorias' => array_map(fn($termino_id) => get_term($termino_id)->slug ?? '', dbe_cat_ids(get_field('sitio_categorias', $sitio_id))) ?: 'todas',
+                'marcas'     => array_map('get_the_title', dbe_cat_ids(get_field('sitio_marcas', $sitio_id))),
+                'categorias' => array_map(fn($termino_id) => get_term($termino_id)->slug ?? '', dbe_cat_ids(get_field('sitio_categorias', $sitio_id))),
                 'excluidas'  => count(dbe_cat_ids(get_field('sitio_excluir', $sitio_id))),
             ],
             'totales' => [
@@ -533,7 +539,7 @@ add_action('rest_api_init', function () {
         }
         $datos = dbe_cat_kit_resumen($kit->ID);
         $datos['idioma']       = dbe_cat_idioma();
-        $datos['kit_detalles'] = (string) dbe_cat_campo('kit_detalles', $kit->ID);
+        $datos['kit_detalles'] = dbe_cat_texto(dbe_cat_campo('kit_detalles', $kit->ID));
         // Botón adicional opcional: null si está apagado o sin enlace.
         $datos['kit_boton']    = dbe_cat_boton(get_field('kit_boton_active', $kit->ID), get_field('kit_adicional_boton', $kit->ID), 'kit_adicional_boton_titulo', 'kit_adicional_boton_enlace');
         $datos['kit_marcas']   = array_map('dbe_cat_marca_resumen', dbe_cat_publicados(dbe_cat_ids(get_field('kit_marcas', $kit->ID))));
@@ -555,7 +561,7 @@ add_action('rest_api_init', function () {
             $datos = dbe_cat_marca_resumen($marca_id);
             $datos['marca_portada']     = dbe_cat_marca_portadas($marca_id)[0]['imagen'] ?? null;   // primera portada
             $datos['marca_color']       = dbe_cat_marca_color($marca_id);
-            $datos['marca_descripcion_corta'] = (string) dbe_cat_campo('marca_descripcion_corta', $marca_id);
+            $datos['marca_descripcion_corta'] = dbe_cat_texto(dbe_cat_campo('marca_descripcion_corta', $marca_id));
             $datos['bomba_categoria']   = dbe_cat_terminos($marca_id, 'bomba_categoria');
             $datos['marca_tecnologia']  = dbe_cat_terminos($marca_id, 'marca_tecnologia');
             return $datos;
@@ -577,9 +583,9 @@ add_action('rest_api_init', function () {
         $datos['marca_portadas']          = dbe_cat_marca_portadas($id);                        // con el ID de cada portada
         $datos['marca_portada']           = $datos['marca_portadas'][0]['imagen'] ?? null;      // primera portada (URL)
         $datos['idioma']                  = dbe_cat_idioma();
-        $datos['marca_descripcion_corta'] = (string) dbe_cat_campo('marca_descripcion_corta', $id);
-        $datos['marca_descripcion_larga'] = (string) dbe_cat_campo('marca_descripcion_larga', $id);
-        $datos['marca_enlace_fabricante'] = (string) get_field('marca_enlace_fabricante', $id);
+        $datos['marca_descripcion_corta'] = dbe_cat_texto(dbe_cat_campo('marca_descripcion_corta', $id));
+        $datos['marca_descripcion_larga'] = dbe_cat_texto(dbe_cat_campo('marca_descripcion_larga', $id));
+        $datos['marca_enlace_fabricante'] = trim((string) get_field('marca_enlace_fabricante', $id)) ?: null;   // enlace opcional: null si falta
         $datos['marca_color']             = dbe_cat_marca_color($id);
         $datos['marca_relacion']          = array_map('get_the_title', dbe_cat_publicados(dbe_cat_ids(get_field('marca_relacion', $id))));
         $datos['bomba_categoria']         = dbe_cat_terminos($id, 'bomba_categoria');
@@ -633,7 +639,7 @@ add_action('rest_api_init', function () {
         }
         // Y el cambio de reglas de la propia ficha del sitio.
         if (get_post_modified_time('U', true, dbe_cat_sitio()) > $desde) {
-            $cambios[] = ['tipo' => 'sitio', 'id' => dbe_cat_sitio(), 'slug' => '', 'accion' => 'reglas', 'updated_at' => get_post_modified_time('c', true, dbe_cat_sitio())];
+            $cambios[] = ['tipo' => 'sitio', 'id' => dbe_cat_sitio(), 'slug' => null, 'accion' => 'reglas', 'updated_at' => get_post_modified_time('c', true, dbe_cat_sitio())];
         }
         return $cambios;
     }, false);
