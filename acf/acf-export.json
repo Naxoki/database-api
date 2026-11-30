@@ -200,6 +200,27 @@
                 "elements": "",
                 "bidirectional": 0,
                 "bidirectional_target": []
+            },
+            {
+                "key": "field_6b09d0e442371",
+                "label": "Codigo Extra",
+                "name": "sitio_codigo_extra",
+                "aria-label": "",
+                "type": "wysiwyg",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": 0,
+                "wrapper": {
+                    "width": "",
+                    "class": "",
+                    "id": ""
+                },
+                "default_value": "",
+                "allow_in_bindings": 0,
+                "tabs": "all",
+                "toolbar": "full",
+                "media_upload": 1,
+                "delay": 0
             }
         ],
         "location": [
@@ -223,9 +244,8 @@
         "description": "",
         "show_in_rest": 0,
         "display_title": "",
-        "enable_acf_abilities": true,
-        "ai_description": "",
-        "allow_ai_access": false
+        "enable_acf_abilities": 1,
+        "ai_description": ""
     },
     {
         "key": "group_bomba",
@@ -242,7 +262,7 @@
                 "conditional_logic": 0,
                 "wrapper": {
                     "width": "",
-                    "class": "",
+                    "class": "custom_field_sticky custom_field_center",
                     "id": ""
                 },
                 "choices": {
@@ -394,7 +414,7 @@
                 "label": "Descripcion (ES)",
                 "name": "bomba_descripcion_es",
                 "aria-label": "",
-                "type": "text",
+                "type": "textarea",
                 "instructions": "",
                 "required": 0,
                 "conditional_logic": [
@@ -414,16 +434,16 @@
                 "default_value": "",
                 "maxlength": "",
                 "allow_in_bindings": 0,
+                "rows": "",
                 "placeholder": "",
-                "prepend": "",
-                "append": ""
+                "new_lines": ""
             },
             {
                 "key": "field_6b04397985998",
                 "label": "Descripcion (EN)",
                 "name": "bomba_descripcion_en",
                 "aria-label": "",
-                "type": "text",
+                "type": "textarea",
                 "instructions": "",
                 "required": 0,
                 "conditional_logic": [
@@ -443,19 +463,27 @@
                 "default_value": "",
                 "maxlength": "",
                 "allow_in_bindings": 0,
+                "rows": "",
                 "placeholder": "",
-                "prepend": "",
-                "append": ""
+                "new_lines": ""
             },
             {
-                "key": "field_6b04399685999",
-                "label": "Nomenclatura",
-                "name": "bomba_nomenclatura",
+                "key": "field_6b09e75068bc5",
+                "label": "Descripcion Larga (ES)",
+                "name": "bomba_descripcion_larga_es",
                 "aria-label": "",
-                "type": "text",
+                "type": "textarea",
                 "instructions": "",
                 "required": 0,
-                "conditional_logic": 0,
+                "conditional_logic": [
+                    [
+                        {
+                            "field": "field_6aff7aa87f841",
+                            "operator": "==",
+                            "value": "es"
+                        }
+                    ]
+                ],
                 "wrapper": {
                     "width": "",
                     "class": "custom_field_double",
@@ -464,9 +492,38 @@
                 "default_value": "",
                 "maxlength": "",
                 "allow_in_bindings": 0,
+                "rows": "",
                 "placeholder": "",
-                "prepend": "",
-                "append": ""
+                "new_lines": ""
+            },
+            {
+                "key": "field_6b09e73768bc4",
+                "label": "Descripcion Larga (EN)",
+                "name": "bomba_descripcion_larga_en",
+                "aria-label": "",
+                "type": "textarea",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": [
+                    [
+                        {
+                            "field": "field_6aff7aa87f841",
+                            "operator": "==",
+                            "value": "en"
+                        }
+                    ]
+                ],
+                "wrapper": {
+                    "width": "",
+                    "class": "custom_field_double",
+                    "id": ""
+                },
+                "default_value": "",
+                "maxlength": "",
+                "allow_in_bindings": 0,
+                "rows": "",
+                "placeholder": "",
+                "new_lines": ""
             },
             {
                 "key": "field_bomba_marca",
@@ -496,6 +553,27 @@
                 "bidirectional_target": []
             },
             {
+                "key": "field_6b04399685999",
+                "label": "Nomenclatura",
+                "name": "bomba_nomenclatura",
+                "aria-label": "",
+                "type": "text",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": 0,
+                "wrapper": {
+                    "width": "",
+                    "class": "custom_field_double",
+                    "id": ""
+                },
+                "default_value": "",
+                "maxlength": "",
+                "allow_in_bindings": 0,
+                "placeholder": "",
+                "prepend": "",
+                "append": ""
+            },
+            {
                 "key": "field_6b006933f98a8",
                 "label": "Botones extras",
                 "name": "bomba_botones_extras",
@@ -518,6 +596,28 @@
                 "rows_per_page": 20,
                 "sub_fields": [
                     {
+                        "key": "field_6b09e9965b0f7",
+                        "label": "id botón",
+                        "name": "bomba_botones_extras_id",
+                        "aria-label": "",
+                        "type": "text",
+                        "instructions": "",
+                        "required": 0,
+                        "conditional_logic": 0,
+                        "wrapper": {
+                            "width": "",
+                            "class": "",
+                            "id": ""
+                        },
+                        "default_value": "",
+                        "maxlength": "",
+                        "allow_in_bindings": 0,
+                        "placeholder": "",
+                        "prepend": "",
+                        "append": "",
+                        "parent_repeater": "field_6b006933f98a8"
+                    },
+                    {
                         "key": "field_6b006933f98a9",
                         "label": "titulo (ES)",
                         "name": "bomba_botones_extras_titulo_es",
@@ -535,7 +635,7 @@
                             ]
                         ],
                         "wrapper": {
-                            "width": "50",
+                            "width": "",
                             "class": "",
                             "id": ""
                         },
@@ -565,7 +665,7 @@
                             ]
                         ],
                         "wrapper": {
-                            "width": "50",
+                            "width": "",
                             "class": "",
                             "id": ""
                         },
@@ -1295,7 +1395,7 @@
                                 ],
                                 "wrapper": {
                                     "width": "",
-                                    "class": "custom_field_double",
+                                    "class": "",
                                     "id": ""
                                 },
                                 "default_value": "",
@@ -1325,7 +1425,7 @@
                                 ],
                                 "wrapper": {
                                     "width": "",
-                                    "class": "custom_field_double",
+                                    "class": "",
                                     "id": ""
                                 },
                                 "default_value": "",
@@ -1355,7 +1455,7 @@
                                 ],
                                 "wrapper": {
                                     "width": "",
-                                    "class": "custom_field_double",
+                                    "class": "",
                                     "id": ""
                                 },
                                 "default_value": "",
@@ -1385,7 +1485,7 @@
                                 ],
                                 "wrapper": {
                                     "width": "",
-                                    "class": "custom_field_double",
+                                    "class": "",
                                     "id": ""
                                 },
                                 "default_value": "",
@@ -1743,9 +1843,8 @@
         "description": "",
         "show_in_rest": 0,
         "display_title": "",
-        "enable_acf_abilities": true,
-        "ai_description": "",
-        "allow_ai_access": false
+        "enable_acf_abilities": 1,
+        "ai_description": ""
     },
     {
         "key": "group_bomba_categoria",
@@ -2031,7 +2130,7 @@
                 "conditional_logic": 0,
                 "wrapper": {
                     "width": "",
-                    "class": "",
+                    "class": "custom_field_sticky custom_field_center",
                     "id": ""
                 },
                 "choices": {
@@ -2136,10 +2235,10 @@
                     },
                     {
                         "key": "field_6b0608f5dabbd",
-                        "label": "ID logo",
-                        "name": "marca_portada_id",
+                        "label": "Tipo",
+                        "name": "marca_portada_tipo",
                         "aria-label": "",
-                        "type": "text",
+                        "type": "select",
                         "instructions": "",
                         "required": 0,
                         "conditional_logic": 0,
@@ -2148,12 +2247,24 @@
                             "class": "",
                             "id": ""
                         },
-                        "default_value": "",
-                        "maxlength": "",
+                        "choices": {
+                            "bombas-sin-logo": "Bombas sin logo",
+                            "bombas-con-logo": "Bombas con logo",
+                            "banner-principal": "Banner principal",
+                            "banner-secundario": "Banner secundario",
+                            "foto-principal": "Foto principal",
+                            "foto-secundario": "Foto secundaria"
+                        },
+                        "default_value": false,
+                        "return_format": "value",
+                        "multiple": 0,
+                        "allow_null": 0,
                         "allow_in_bindings": 0,
+                        "ui": 0,
+                        "ajax": 0,
                         "placeholder": "",
-                        "prepend": "",
-                        "append": "",
+                        "create_options": 0,
+                        "save_options": 0,
                         "parent_repeater": "field_6b0608f5dabbb"
                     }
                 ]
@@ -2209,10 +2320,10 @@
                     },
                     {
                         "key": "field_6b04605a581c7",
-                        "label": "ID logo",
-                        "name": "marca_logo_id_logo",
+                        "label": "Tipo",
+                        "name": "marca_logo_tipo",
                         "aria-label": "",
-                        "type": "text",
+                        "type": "select",
                         "instructions": "",
                         "required": 0,
                         "conditional_logic": 0,
@@ -2221,12 +2332,30 @@
                             "class": "",
                             "id": ""
                         },
-                        "default_value": "",
-                        "maxlength": "",
+                        "choices": {
+                            "principal-color": "Principal color",
+                            "principal-color-glow": "Principal color (Glow)",
+                            "principal-blanco": "Principal blanco",
+                            "principal-negro": "Principal negro",
+                            "secundario-color": "Secundario color",
+                            "secundario-color-glow": "Secundario color (Glow)",
+                            "secundario-blanco": "Secundario blanco",
+                            "secundario-negro": "Secundario negro",
+                            "icono-color": "Icono color",
+                            "icono-color-glow": "Icono color (Glow)",
+                            "icono-blanco": "Icono blanco",
+                            "icono-negro": "Icono negro"
+                        },
+                        "default_value": false,
+                        "return_format": "value",
+                        "multiple": 0,
+                        "allow_null": 0,
                         "allow_in_bindings": 0,
+                        "ui": 0,
+                        "ajax": 0,
                         "placeholder": "",
-                        "prepend": "",
-                        "append": "",
+                        "create_options": 0,
+                        "save_options": 0,
                         "parent_repeater": "field_marca_logo"
                     }
                 ]
@@ -2407,27 +2536,6 @@
         "title": "Datos de la tecnología",
         "fields": [
             {
-                "key": "field_marca_tecnologia_descripcion_larga_es",
-                "label": "Descripción larga",
-                "name": "marca_tecnologia_descripcion_larga_es",
-                "aria-label": "",
-                "type": "textarea",
-                "instructions": "",
-                "required": 0,
-                "conditional_logic": 0,
-                "wrapper": {
-                    "width": "",
-                    "class": "",
-                    "id": ""
-                },
-                "default_value": "",
-                "maxlength": "",
-                "allow_in_bindings": 1,
-                "placeholder": "",
-                "rows": 3,
-                "new_lines": ""
-            },
-            {
                 "key": "field_marca_tecnologia_titulo_en",
                 "label": "Nombre (EN)",
                 "name": "marca_tecnologia_titulo_en",
@@ -2489,27 +2597,6 @@
                 "placeholder": "",
                 "rows": 3,
                 "new_lines": ""
-            },
-            {
-                "key": "field_marca_tecnologia_descripcion_larga_en",
-                "label": "Descripción larga (EN)",
-                "name": "marca_tecnologia_descripcion_larga_en",
-                "aria-label": "",
-                "type": "textarea",
-                "instructions": "",
-                "required": 0,
-                "conditional_logic": 0,
-                "wrapper": {
-                    "width": "",
-                    "class": "",
-                    "id": ""
-                },
-                "default_value": "",
-                "maxlength": "",
-                "allow_in_bindings": 1,
-                "placeholder": "",
-                "rows": 3,
-                "new_lines": ""
             }
         ],
         "location": [
@@ -2533,9 +2620,8 @@
         "description": "",
         "show_in_rest": 0,
         "display_title": "",
-        "enable_acf_abilities": true,
-        "ai_description": "",
-        "allow_ai_access": false
+        "enable_acf_abilities": 1,
+        "ai_description": ""
     },
     {
         "key": "group_kit",
@@ -2552,7 +2638,7 @@
                 "conditional_logic": 0,
                 "wrapper": {
                     "width": "",
-                    "class": "",
+                    "class": "custom_field_sticky custom_field_center",
                     "id": ""
                 },
                 "choices": {
@@ -2917,9 +3003,8 @@
         "description": "",
         "show_in_rest": 0,
         "display_title": "",
-        "enable_acf_abilities": true,
-        "ai_description": "",
-        "allow_ai_access": false
+        "enable_acf_abilities": 1,
+        "ai_description": ""
     },
     {
         "key": "taxonomy_bomba_categoria",
