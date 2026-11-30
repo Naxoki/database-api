@@ -32,8 +32,7 @@
  * - La sección Marcas filtra por tecnología (?tecnologia=, catalogo-api v2.3.0+) con el slug
  *   nativo y el traducido, y cada marca muestra su campo «marca_tecnologia».
  * - La ficha de marca muestra los logos (marca_logos) y las portadas (marca_portadas) con su
- *   «tipo» (v2.9.0+), marca con ★ los que la API eligió como principales (marca_logo del listado
- *   y marca_portada) y muestra el color (marca_color, v2.5.0+) antes del JSON. Los logos de tipo
+ *   «tipo» (v2.9.0+) y el color (marca_color, v2.5.0+) antes del JSON. Los logos de tipo
  *   «blanco» se muestran sobre fondo oscuro.
  * - El bloque de estado muestra sitio_codigo_extra (v2.9.0+) como texto, sin ejecutarlo.
  *
@@ -215,11 +214,8 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
     <?php if ($sel_m) : ?>
         <h3>Ficha de marca (/marcas/<?php echo esc_html($sel_m); ?>)</h3>
         <?php $ficha_m = (array) $pedir('marcas/' . $sel_m);
-        // Logo principal: el que entrega el resumen de la marca en /marcas (en la ficha, marca_logo es la lista de URL).
-        $logo_principal = '';
-        foreach ($marcas as $marca) { if ($marca['slug'] === $sel_m) $logo_principal = $marca['marca_logo'] ?? ''; }
-        // Muestra una lista [{imagen, tipo}] como fichas con la imagen, el tipo y ★ si es la principal.
-        $mostrar_imagenes = function ($filas, $principal, $alto) {
+        // Muestra una lista [{imagen, tipo}] como fichas con la imagen y su tipo.
+        $mostrar_imagenes = function ($filas, $alto) {
             if (!$filas) { echo '<p><em>Sin filas ([]).</em></p>'; return; }
             echo '<div style="display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:.8rem">';
             foreach ($filas as $fila) {
@@ -227,8 +223,7 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
                 $fondo = strpos((string) $tipo, 'blanco') !== false ? '#333' : '#fff';   // los logos blancos no se ven sobre blanco
                 echo '<figure style="margin:0;padding:.4rem;border:1px solid #888;text-align:center;font-size:12px">'
                    . '<img src="' . esc_url($fila['imagen'] ?? '') . '" alt="" style="max-height:' . (int) $alto . 'px;max-width:220px;background:' . $fondo . ';padding:4px">'
-                   . '<figcaption>' . ($fila['imagen'] === $principal ? '★ ' : '')
-                   . ($tipo === null ? '<em>sin tipo (null)</em>' : '<code>' . esc_html($tipo) . '</code>') . '</figcaption></figure>';
+                   . '<figcaption>' . ($tipo === null ? '<em>sin tipo (null)</em>' : '<code>' . esc_html($tipo) . '</code>') . '</figcaption></figure>';
             }
             echo '</div>';
         };
@@ -236,10 +231,10 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
         <?php if (isset($ficha_m['marca_logos'][0]) && array_key_exists('id_logo', $ficha_m['marca_logos'][0])) : ?>
             <p><strong>Aviso:</strong> la API aún entrega <code>id_logo</code>; el catálogo no es v2.9.0 o superior.</p>
         <?php endif; ?>
-        <h4>Logos (marca_logos) — ★ = marca_logo del listado</h4>
-        <?php $mostrar_imagenes((array) ($ficha_m['marca_logos'] ?? []), $logo_principal, 60); ?>
-        <h4>Portadas (marca_portadas) — ★ = marca_portada</h4>
-        <?php $mostrar_imagenes((array) ($ficha_m['marca_portadas'] ?? []), $ficha_m['marca_portada'] ?? '', 110); ?>
+        <h4>Logos (marca_logos)</h4>
+        <?php $mostrar_imagenes((array) ($ficha_m['marca_logos'] ?? []), 60); ?>
+        <h4>Portadas (marca_portadas)</h4>
+        <?php $mostrar_imagenes((array) ($ficha_m['marca_portadas'] ?? []), 110); ?>
         <div style="margin-bottom:.8rem">
             <span>
                 Color:
