@@ -1,0 +1,286 @@
+<?php
+/**
+ * Template Name: Prueba Catálogo (ejemplos)
+ *
+ * EJEMPLOS MÍNIMOS para consumir cada endpoint del catálogo desde un tema de WordPress.
+ * Cada bloque es independiente: se puede copiar tal cual a otra plantilla.
+ * (Para revisar TODOS los campos y los idiomas, usar page-prueba-catalogo.php.)
+ *
+ * QUÉ HACER PARA QUE FUNCIONE
+ * ------------------------------------------------------------------
+ * 1. Plugin «Catálogo Cliente» activo y configurado (Ajustes → Catálogo: URL y clave).
+ * 2. Copiar este archivo a wp-content/themes/TU-TEMA/ con el nombre page-SLUG.php
+ *    (ej. page-ejemplos-catalogo.php para una página con slug ejemplos-catalogo).
+ * 3. Abrir la página. Se puede agregar ?idioma=en a la URL de la página.
+ *
+ * REGLAS QUE SIGUEN TODOS LOS EJEMPLOS
+ * ------------------------------------------------------------------
+ * - Se pide con dbe_catalogo('ruta'): la función agrega la clave, la caché y el respaldo.
+ * - Los textos pueden venir null: se imprimen con ?? '' (PHP 8.1+ avisa si se pasa null).
+ * - Las listas vienen siempre como lista ([] si no hay nada): se recorren con ?? [].
+ * - Las URL de imágenes se usan tal cual llegan (con su ?v=).
+ * - Nunca llamar a la API desde JavaScript: la clave quedaría a la vista.
+ *
+ * Requiere catalogo-api v2.12.0+ (filtro ?tecnologia= en bombas y kits).
+ * Solo para pruebas: borrar la plantilla cuando se termine.
+ */
+
+get_header();
+
+// Idioma opcional tomado de la URL de la página (?idioma=en). Vacío = idioma por defecto del sitio.
+$idioma = isset($_GET['idioma']) && in_array($_GET['idioma'], ['es', 'en'], true) ? $_GET['idioma'] : '';
+$con_idioma = function ($ruta) use ($idioma) {
+    if ($idioma === '') return $ruta;
+    return $ruta . (strpos($ruta, '?') === false ? '?' : '&') . 'idioma=' . $idioma;
+};
+?>
+<main style="max-width:1100px;margin:2rem auto;padding:0 1rem;font-size:15px">
+
+<h1>Ejemplos del catálogo</h1>
+
+<?php if (!function_exists('dbe_catalogo')) : ?>
+    <p><strong>Falta el plugin «Catálogo Cliente».</strong></p>
+<?php else : ?>
+
+<?php
+/* ------------------------------------------------------------------
+ * 1. /estado — comprobar la conexión
+ * ------------------------------------------------------------------ */
+$estado = dbe_catalogo($con_idioma('estado'));
+?>
+<h2>1. Estado de la conexión</h2>
+<?php if (!$estado) : ?>
+    <p>Sin respuesta del catálogo. Revisa la URL y la clave.</p>
+<?php else : ?>
+    <p>
+        Sitio: <strong><?php echo esc_html($estado['sitio'] ?? ''); ?></strong> ·
+        Bombas: <?php echo (int) ($estado['totales']['bombas'] ?? 0); ?> ·
+        Kits: <?php echo (int) ($estado['totales']['kits'] ?? 0); ?> ·
+        Marcas: <?php echo (int) ($estado['totales']['marcas'] ?? 0); ?> ·
+        Idioma: <?php echo esc_html($estado['idiomas']['actual'] ?? ''); ?>
+    </p>
+<?php endif; ?>
+
+<?php
+/* ------------------------------------------------------------------
+ * 2. /categorias — menú de categorías
+ * Se enlaza con slug_base (no cambia con el idioma).
+ * ------------------------------------------------------------------ */
+$categorias = dbe_catalogo($con_idioma('categorias'));
+?>
+<h2>2. Menú de categorías de bomba</h2>
+<ul>
+    <?php foreach ($categorias['bomba_categoria'] ?? [] as $categoria) : ?>
+        <li>
+            <a href="<?php echo esc_url(add_query_arg('categoria', $categoria['slug_base'])); ?>">
+                <?php echo esc_html($categoria['titulo'] ?? ''); ?>
+            </a>
+        </li>
+    <?php endforeach; ?>
+</ul>
+
+<?php
+/* ------------------------------------------------------------------
+ * 3. /bombas — listado de bombas (con filtro opcional ?categoria=)
+ * ------------------------------------------------------------------ */
+$categoria_pedida = isset($_GET['categoria']) ? sanitize_title($_GET['categoria']) : '';
+$ruta_bombas      = 'bombas' . ($categoria_pedida ? '?categoria=' . rawurlencode($categoria_pedida) : '');
+$bombas           = dbe_catalogo($con_idioma($ruta_bombas)) ?? [];
+?>
+<h2>3. Listado de bombas <?php echo $categoria_pedida ? '(' . esc_html($categoria_pedida) . ')' : ''; ?></h2>
+<div style="display:flex;flex-wrap:wrap;gap:1rem">
+    <?php foreach ($bombas as $bomba) : ?>
+        <div style="width:160px;border:1px solid #ccc;padding:.5rem;text-align:center">
+            <?php if (!empty($bomba['bomba_foto'])) : ?>
+                <img src="<?php echo esc_url($bomba['bomba_foto']); ?>" alt="" style="max-width:100%;max-height:110px">
+            <?php endif; ?>
+            <strong><?php echo esc_html($bomba['bomba_titulo'] ?? ''); ?></strong><br>
+            <?php echo esc_html($bomba['bomba_titulo_corto'] ?? ''); ?><br>
+            <small><?php echo esc_html($bomba['bomba_marca']['marca_titulo'] ?? ''); ?></small>
+        </div>
+    <?php endforeach; ?>
+</div>
+<?php if (!$bombas) : ?><p>No hay bombas para mostrar.</p><?php endif; ?>
+
+<?php
+/* ------------------------------------------------------------------
+ * 4. /bombas/{slug} — ficha de una bomba
+ * Aquí se toma la primera del listado; en un sitio real el slug llega por la URL.
+ * ------------------------------------------------------------------ */
+$slug_bomba = $bombas[0]['slug'] ?? '';
+$ficha      = $slug_bomba ? dbe_catalogo($con_idioma('bombas/' . $slug_bomba)) : null;
+?>
+<h2>4. Ficha de bomba</h2>
+<?php if (!$ficha) : ?>
+    <p>No hay bomba para mostrar.</p>
+<?php else : ?>
+    <h3><?php echo esc_html($ficha['bomba_titulo_largo'] ?? $ficha['bomba_titulo'] ?? ''); ?></h3>
+    <p><?php echo esc_html($ficha['bomba_descripcion'] ?? ''); ?></p>
+
+    <h4>Especificaciones</h4>
+    <?php foreach ($ficha['bomba_especificaciones'] ?? [] as $grupo) : ?>
+        <table border="1" cellpadding="4" style="border-collapse:collapse;margin-bottom:.8rem">
+            <caption style="text-align:left"><strong><?php echo esc_html($grupo['titulo'] ?? ''); ?></strong></caption>
+            <?php foreach ($grupo['items'] ?? [] as $item) : ?>
+                <tr><th style="text-align:left"><?php echo esc_html($item['etiqueta'] ?? ''); ?></th><td><?php echo esc_html($item['valor'] ?? ''); ?></td></tr>
+            <?php endforeach; ?>
+        </table>
+    <?php endforeach; ?>
+
+    <h4>Documentos</h4>
+    <ul>
+        <?php foreach ($ficha['bomba_documentos'] ?? [] as $documento) : ?>
+            <li><a href="<?php echo esc_url($documento['archivo']); ?>" target="_blank" rel="noopener"><?php echo esc_html($documento['titulo'] ?? 'Descargar'); ?></a></li>
+        <?php endforeach; ?>
+    </ul>
+
+    <h4>Kits compatibles</h4>
+    <ul>
+        <?php foreach ($ficha['bomba_kits'] ?? [] as $kit) : ?>
+            <li><?php echo esc_html(($kit['kit_codigo'] ?? '') . ' — ' . ($kit['kit_descripcion'] ?? '')); ?></li>
+        <?php endforeach; ?>
+    </ul>
+<?php endif; ?>
+
+<?php
+/* ------------------------------------------------------------------
+ * 5. /kits?buscar= — buscador de kits por código
+ * ------------------------------------------------------------------ */
+$busqueda = isset($_GET['buscar']) ? sanitize_text_field(wp_unslash($_GET['buscar'])) : '';
+$kits     = $busqueda !== '' ? (dbe_catalogo($con_idioma('kits?buscar=' . rawurlencode($busqueda))) ?? []) : [];
+?>
+<h2>5. Buscar kit por código</h2>
+<form method="get">
+    <input type="text" name="buscar" value="<?php echo esc_attr($busqueda); ?>" placeholder="Ej. 476-194">
+    <button type="submit">Buscar</button>
+</form>
+<?php if ($busqueda !== '') : ?>
+    <p><?php echo count($kits); ?> resultado(s).</p>
+    <ul>
+        <?php foreach ($kits as $kit) : ?>
+            <li>
+                <strong><?php echo esc_html($kit['kit_codigo'] ?? ''); ?></strong>
+                — <?php echo esc_html($kit['kit_descripcion'] ?? ''); ?>
+                (<?php echo count($kit['kit_bombas'] ?? []); ?> bomba(s):
+                <?php echo esc_html(implode(', ', array_column($kit['kit_bombas'] ?? [], 'bomba_titulo'))); ?>)
+            </li>
+        <?php endforeach; ?>
+    </ul>
+<?php endif; ?>
+
+<?php
+/* ------------------------------------------------------------------
+ * 6. /kits/{slug} — ficha de un kit
+ * ------------------------------------------------------------------ */
+$slug_kit = $kits[0]['slug'] ?? ($ficha['bomba_kits'][0]['slug'] ?? '');
+$ficha_kit = $slug_kit ? dbe_catalogo($con_idioma('kits/' . $slug_kit)) : null;
+?>
+<h2>6. Ficha de kit</h2>
+<?php if (!$ficha_kit) : ?>
+    <p>No hay kit para mostrar (busca uno en el ejemplo 5).</p>
+<?php else : ?>
+    <h3><?php echo esc_html($ficha_kit['kit_codigo'] ?? ''); ?> — <?php echo esc_html($ficha_kit['kit_descripcion'] ?? ''); ?></h3>
+    <?php if (!empty($ficha_kit['kit_imagen'])) : ?>
+        <img src="<?php echo esc_url($ficha_kit['kit_imagen']); ?>" alt="" style="max-height:150px">
+    <?php endif; ?>
+    <div><?php echo wp_kses_post($ficha_kit['kit_detalles'] ?? ''); ?></div>
+    <?php if (!empty($ficha_kit['kit_boton'])) : ?>
+        <p><a href="<?php echo esc_url($ficha_kit['kit_boton']['enlace']); ?>"><?php echo esc_html($ficha_kit['kit_boton']['titulo'] ?? 'Ver más'); ?></a></p>
+    <?php endif; ?>
+    <p>Bombas: <?php echo esc_html(implode(', ', array_column($ficha_kit['kit_bombas'] ?? [], 'bomba_titulo'))); ?></p>
+<?php endif; ?>
+
+<?php
+/* ------------------------------------------------------------------
+ * 7. /marcas — marcas con su logo y sus bombas
+ * ------------------------------------------------------------------ */
+$marcas = dbe_catalogo($con_idioma('marcas')) ?? [];
+?>
+<h2>7. Marcas</h2>
+<?php foreach ($marcas as $marca) : ?>
+    <div style="display:flex;gap:1rem;align-items:center;border-bottom:1px solid #ddd;padding:.5rem 0">
+        <?php if (!empty($marca['marca_logo'])) : ?>
+            <img src="<?php echo esc_url($marca['marca_logo']); ?>" alt="" style="max-height:40px;max-width:120px">
+        <?php endif; ?>
+        <div>
+            <strong style="color:<?php echo esc_attr($marca['marca_color'] ?? 'inherit'); ?>"><?php echo esc_html($marca['marca_titulo'] ?? ''); ?></strong><br>
+            <small>
+                <?php echo count($marca['bombas'] ?? []); ?> bomba(s)
+                <?php echo esc_html(implode(', ', array_column($marca['bombas'] ?? [], 'bomba_titulo'))); ?>
+            </small>
+        </div>
+    </div>
+<?php endforeach; ?>
+
+<?php
+/* ------------------------------------------------------------------
+ * 8. /marcas/{slug} — ficha de marca: elegir un logo y una portada por su tipo
+ * ------------------------------------------------------------------ */
+$slug_marca  = $marcas[0]['slug'] ?? '';
+$ficha_marca = $slug_marca ? dbe_catalogo($con_idioma('marcas/' . $slug_marca)) : null;
+
+// Devuelve la imagen del primer elemento con ese tipo, o la primera de la lista si ninguno lo tiene.
+$imagen_por_tipo = function ($filas, $tipo) {
+    foreach ($filas as $fila) {
+        if (($fila['tipo'] ?? null) === $tipo) return $fila['imagen'];
+    }
+    return $filas[0]['imagen'] ?? null;
+};
+?>
+<h2>8. Ficha de marca</h2>
+<?php if (!$ficha_marca) : ?>
+    <p>No hay marca para mostrar.</p>
+<?php else :
+    $logo    = $imagen_por_tipo($ficha_marca['marca_logos'] ?? [], 'principal-color');
+    $portada = $imagen_por_tipo($ficha_marca['marca_portadas'] ?? [], 'banner-principal');
+    ?>
+    <?php if ($portada) : ?>
+        <img src="<?php echo esc_url($portada); ?>" alt="" style="width:100%;max-height:220px;object-fit:cover">
+    <?php endif; ?>
+    <?php if ($logo) : ?>
+        <img src="<?php echo esc_url($logo); ?>" alt="" style="max-height:60px">
+    <?php endif; ?>
+    <h3><?php echo esc_html($ficha_marca['marca_titulo'] ?? ''); ?></h3>
+    <div><?php echo wp_kses_post($ficha_marca['marca_descripcion_larga'] ?? ''); ?></div>
+    <?php if (!empty($ficha_marca['marca_enlace_fabricante'])) : ?>
+        <p><a href="<?php echo esc_url($ficha_marca['marca_enlace_fabricante']); ?>" target="_blank" rel="noopener">Sitio del fabricante</a></p>
+    <?php endif; ?>
+    <p>Bombas: <?php echo esc_html(implode(', ', array_column($ficha_marca['bombas'] ?? [], 'bomba_titulo'))); ?></p>
+    <p>Kits: <?php echo esc_html(implode(', ', array_column($ficha_marca['kits'] ?? [], 'kit_codigo'))); ?></p>
+<?php endif; ?>
+
+<?php
+/* ------------------------------------------------------------------
+ * 9. ?tecnologia= — bombas de una tecnología (se toma la primera de /categorias)
+ * ------------------------------------------------------------------ */
+$tecnologia         = $categorias['marca_tecnologia'][0] ?? null;
+$bombas_tecnologia  = $tecnologia ? (dbe_catalogo($con_idioma('bombas?tecnologia=' . rawurlencode($tecnologia['slug_base']))) ?? []) : [];
+?>
+<h2>9. Bombas por tecnología</h2>
+<?php if (!$tecnologia) : ?>
+    <p>No hay tecnologías cargadas.</p>
+<?php else : ?>
+    <p>
+        <strong><?php echo esc_html($tecnologia['titulo'] ?? ''); ?></strong>:
+        <?php echo esc_html(implode(', ', array_column($bombas_tecnologia, 'bomba_titulo'))) ?: 'sin bombas'; ?>
+    </p>
+<?php endif; ?>
+
+<?php
+/* ------------------------------------------------------------------
+ * 10. /cambios — qué cambió en los últimos 7 días
+ * ------------------------------------------------------------------ */
+$desde   = gmdate('Y-m-d\TH:i:s\Z', time() - 7 * DAY_IN_SECONDS);
+$cambios = dbe_catalogo('cambios?desde=' . rawurlencode($desde)) ?? [];
+?>
+<h2>10. Cambios de los últimos 7 días</h2>
+<ul>
+    <?php foreach ($cambios as $cambio) : ?>
+        <li><?php echo esc_html(($cambio['updated_at'] ?? '') . ' · ' . ($cambio['tipo'] ?? '') . ' ' . ($cambio['slug'] ?? '') . ' · ' . ($cambio['accion'] ?? '')); ?></li>
+    <?php endforeach; ?>
+</ul>
+<?php if (!$cambios) : ?><p>Sin cambios.</p><?php endif; ?>
+
+<?php endif; ?>
+</main>
+<?php get_footer();
