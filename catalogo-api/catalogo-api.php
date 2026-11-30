@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.11.0
+ * Version: 2.12.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.11.0');
+define('DBE_CAT_VERSION', '2.12.0');
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
 define('DBE_CAT_IDIOMAS', ['es', 'en']);
 // Idioma base: respaldo cuando falta una traducción.
@@ -158,6 +158,15 @@ function dbe_cat_marcas_visibles($sitio_id) {
 // Deja solo las marcas que el sitio puede ver (las reglas del sitio mandan siempre).
 function dbe_cat_solo_marcas_visibles(array $marcas) {
     return array_values(array_intersect($marcas, dbe_cat_marcas_visibles(dbe_cat_sitio())));
+}
+
+// IDs de las marcas visibles para el sitio que tienen la tecnología pedida (slug nativo o traducido).
+// La tecnología es de la marca: así se filtran también bombas y kits. Si no existe, lista vacía.
+function dbe_cat_marcas_con_tecnologia($tecnologia_pedida, $sitio_id) {
+    $tecnologia = dbe_cat_resolver_termino($tecnologia_pedida, 'marca_tecnologia');
+    if (!$tecnologia) return [];
+    return array_values(array_filter(dbe_cat_marcas_visibles($sitio_id),
+        fn($marca_id) => has_term($tecnologia->term_id, 'marca_tecnologia', $marca_id)));
 }
 
 // Bombas de un kit que el sitio puede ver, como resúmenes ([] si no tiene o todas están fuera de sus reglas).
@@ -528,7 +537,7 @@ add_action('rest_api_init', function () {
         ];
     }, false);
 
-    // Listado de bombas: ?categoria=metalicas&marca=fta-pump
+    // Listado de bombas: ?categoria=metalicas&marca=fta-pump&tecnologia=diafragma
     dbe_cat_ruta('/bombas', function (WP_REST_Request $req) {
         $extra = ['fields' => 'ids'];
         // Filtro opcional por categoría (slug).
@@ -540,7 +549,12 @@ add_action('rest_api_init', function () {
         // Filtro opcional por marca (slug); si no existe, no devuelve nada.
         if ($marca_pedida = $req->get_param('marca')) {
             $marca = get_page_by_path(sanitize_title($marca_pedida), OBJECT, 'marca');
-            $extra['meta_query'] = [['key' => 'bomba_marca', 'value' => $marca ? $marca->ID : -1]];
+            $extra['meta_query'][] = ['key' => 'bomba_marca', 'value' => $marca ? $marca->ID : -1];
+        }
+        // Filtro opcional por tecnología: bombas cuya marca (visible) tiene esa tecnología.
+        if ($tecnologia_pedida = $req->get_param('tecnologia')) {
+            $marcas = dbe_cat_marcas_con_tecnologia($tecnologia_pedida, dbe_cat_sitio());
+            $extra['meta_query'][] = ['key' => 'bomba_marca', 'value' => $marcas ?: [-1], 'compare' => 'IN'];
         }
         return array_map('dbe_cat_bomba_resumen', get_posts(dbe_cat_query_bombas(dbe_cat_sitio(), $extra)));
     });
@@ -552,7 +566,7 @@ add_action('rest_api_init', function () {
                     : new WP_Error('no_encontrada', 'Bomba no encontrada.', ['status' => 404]);
     });
 
-    // Todos los kits publicados (tengan o no bombas): ?buscar=476-194&categoria=humedos&marca=fta-pump
+    // Todos los kits publicados (tengan o no bombas): ?buscar=476-194&categoria=humedos&marca=fta-pump&tecnologia=diafragma
     dbe_cat_ruta('/kits', function (WP_REST_Request $req) {
         $sitio_id = dbe_cat_sitio();
         $kits     = dbe_cat_kits_visibles($sitio_id);
@@ -572,6 +586,11 @@ add_action('rest_api_init', function () {
             $marca    = get_page_by_path(sanitize_title($marca_pedida), OBJECT, 'marca');
             $marca_id = $marca && in_array($marca->ID, dbe_cat_marcas_visibles($sitio_id), true) ? $marca->ID : 0;
             $kits     = array_filter($kits, fn($kit_id) => $marca_id && in_array($marca_id, dbe_cat_ids(get_field('kit_marcas', $kit_id)), true));
+        }
+        // Filtro por tecnología: kits con al menos una marca (visible) de esa tecnología.
+        if ($tecnologia_pedida = $req->get_param('tecnologia')) {
+            $marcas = dbe_cat_marcas_con_tecnologia($tecnologia_pedida, $sitio_id);
+            $kits   = array_filter($kits, fn($kit_id) => (bool) array_intersect($marcas, dbe_cat_ids(get_field('kit_marcas', $kit_id))));
         }
         // Resumen de cada kit + sus bombas visibles (misma forma que en la ficha).
         return array_values(array_map(function ($kit_id) use ($sitio_id) {
@@ -606,8 +625,7 @@ add_action('rest_api_init', function () {
         $marcas   = dbe_cat_marcas_visibles($sitio_id);
         // Filtro opcional por tecnología (slug nativo o traducido); si no existe, no devuelve nada.
         if ($tecnologia_pedida = $req->get_param('tecnologia')) {
-            $tecnologia = dbe_cat_resolver_termino($tecnologia_pedida, 'marca_tecnologia');
-            $marcas     = array_filter($marcas, fn($marca_id) => $tecnologia && has_term($tecnologia->term_id, 'marca_tecnologia', $marca_id));
+            $marcas = dbe_cat_marcas_con_tecnologia($tecnologia_pedida, $sitio_id);
         }
         return array_values(array_map(function ($marca_id) use ($sitio_id) {
             $datos = dbe_cat_marca_resumen($marca_id);

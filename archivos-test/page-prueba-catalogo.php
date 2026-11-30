@@ -29,8 +29,9 @@
  * - Cambia de bomba, kit o marca con los enlaces de cada sección (?bomba=, ?kit=, ?marca=).
  * - «Filtrar por categoría» pide /bombas y /kits con ?categoria= usando el slug traducido y el
  *   nativo (catalogo-api v2.2.0+). Con el mismo filtro, ambos enlaces deben dar la misma lista.
- * - La sección Marcas filtra por tecnología (?tecnologia=, catalogo-api v2.3.0+) con el slug
- *   nativo y el traducido, y cada marca muestra su campo «marca_tecnologia».
+ * - «Filtrar por tecnología» (?tecnologia=) se aplica a /marcas (v2.3.0+) y a /bombas y /kits
+ *   (v2.12.0+), con el slug nativo y el traducido: marcas con esa tecnología, sus bombas y los
+ *   kits con alguna de esas marcas. Cada marca muestra su campo «marca_tecnologia».
  * - La ficha de marca muestra los logos (marca_logos) y las portadas (marca_portadas) con su
  *   «tipo» (v2.9.0+) y el color (marca_color, v2.5.0+) antes del JSON. Los logos de tipo
  *   «blanco» se muestran sobre fondo oscuro.
@@ -51,7 +52,7 @@ $sel_b = isset($_GET['bomba']) ? sanitize_title($_GET['bomba']) : '';
 $sel_k = isset($_GET['kit'])   ? preg_replace('/[^a-zA-Z0-9_\-\.]/', '', $_GET['kit']) : '';
 $sel_m = isset($_GET['marca']) ? sanitize_title($_GET['marca']) : '';
 $sel_c = isset($_GET['categoria']) ? sanitize_title($_GET['categoria']) : ''; // filtro ?categoria= (slug nativo o traducido)
-$sel_t = isset($_GET['tecnologia']) ? sanitize_title($_GET['tecnologia']) : ''; // filtro ?tecnologia= de /marcas (slug nativo o traducido)
+$sel_t = isset($_GET['tecnologia']) ? sanitize_title($_GET['tecnologia']) : ''; // filtro ?tecnologia= de /marcas, /bombas y /kits (slug nativo o traducido)
 
 // Pide una ruta al catálogo agregando el idioma elegido (o el que se indique en $forzar).
 $pedir = function ($ruta, $forzar = null) use ($idi) {
@@ -143,11 +144,29 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
         (Un slug inexistente devuelve lista vacía; se pide a /bombas y a /kits según corresponda a su taxonomía.)
     </p>
 
-    <?php /* ---------------------------- BOMBAS ---------------------------- */
-    $bombas = (array) $pedir('bombas' . ($sel_c ? '?categoria=' . rawurlencode($sel_c) : ''));
+    <h3>Filtrar por tecnología (?tecnologia=)</h3>
+    <p>La tecnología es de la marca: filtra las marcas que la tienen, sus bombas y los kits con alguna de esas marcas (catalogo-api v2.12.0+ para bombas y kits).
+       Cada tecnología tiene dos enlaces (slug del idioma pedido y <code>slug_base</code>); los dos deben dar las mismas listas.</p>
+    <p>
+        <?php foreach ((array) ($categorias['marca_tecnologia'] ?? []) as $tecnologia) :
+            foreach (array_values(array_unique([$tecnologia['slug'] ?? '', $tecnologia['slug_base'] ?? ''])) as $slug) : if ($slug === '') continue; ?>
+            <a href="<?php echo $url(['tecnologia' => $slug]); ?>" style="margin-right:.6rem;<?php echo $slug === $sel_t ? 'font-weight:bold' : ''; ?>"><?php echo esc_html($slug); ?></a>
+        <?php endforeach; endforeach; ?>
+    </p>
+    <p>
+        <?php if ($sel_t) : ?>Filtro activo: <strong><?php echo esc_html($sel_t); ?></strong> — <a href="<?php echo $url(['tecnologia' => '']); ?>">quitar filtro</a>
+        <?php else : ?>Sin filtro de tecnología.<?php endif; ?>
+    </p>
+
+    <?php // Filtros que se aplican a /bombas y /kits (la categoría se resuelve en la taxonomía de cada uno).
+    $filtros = http_build_query(array_filter(['categoria' => $sel_c, 'tecnologia' => $sel_t], 'strlen'));
+    $filtros = $filtros === '' ? '' : '?' . $filtros;
+
+    /* ---------------------------- BOMBAS ---------------------------- */
+    $bombas = (array) $pedir('bombas' . $filtros);
     if (!$sel_b && $bombas) $sel_b = $bombas[0]['slug'];
     ?>
-    <h2>Bombas (/bombas<?php echo $sel_c ? '?categoria=' . esc_html($sel_c) : ''; ?>) — <?php echo count($bombas); ?></h2>
+    <h2>Bombas (/bombas<?php echo esc_html($filtros); ?>) —<?php echo count($bombas); ?></h2>
     <p>
         <?php foreach ($bombas as $bomba) : ?>
             <a href="<?php echo $url(['bomba' => $bomba['slug']]); ?>" style="margin-right:.6rem;<?php echo $bomba['slug'] === $sel_b ? 'font-weight:bold' : ''; ?>"><?php echo esc_html($bomba['bomba_titulo']); ?></a>
@@ -196,10 +215,10 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
     <?php endif; ?>
 
     <?php /* ----------------------------- KITS ----------------------------- */
-    $kits = (array) $pedir('kits' . ($sel_c ? '?categoria=' . rawurlencode($sel_c) : ''));
+    $kits = (array) $pedir('kits' . $filtros);
     if (!$sel_k && $kits) $sel_k = $kits[0]['slug'];
     ?>
-    <h2>Kits (/kits) — <?php echo count($kits); ?></h2>
+    <h2>Kits (/kits<?php echo esc_html($filtros); ?>) —<?php echo count($kits); ?></h2>
     <p>
         <?php foreach ($kits as $kit) : ?>
             <a href="<?php echo $url(['kit' => $kit['slug']]); ?>" style="margin-right:.6rem;<?php echo $kit['slug'] === $sel_k ? 'font-weight:bold' : ''; ?>"><?php echo esc_html($kit['kit_codigo']); ?></a>
@@ -234,14 +253,6 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
     if (!$sel_m && $marcas) $sel_m = $marcas[0]['slug'];
     ?>
     <h2>Marcas (/marcas<?php echo $sel_t ? '?tecnologia=' . esc_html($sel_t) : ''; ?>) — <?php echo count($marcas); ?></h2>
-    <p>
-        <strong>Filtrar por tecnología (?tecnologia=):</strong>
-        <?php foreach ((array) ($categorias['marca_tecnologia'] ?? []) as $tecnologia) :
-            foreach (array_values(array_unique([$tecnologia['slug'] ?? '', $tecnologia['slug_base'] ?? ''])) as $slug) : if ($slug === '') continue; ?>
-            <a href="<?php echo $url(['tecnologia' => $slug]); ?>" style="margin-right:.6rem;<?php echo $slug === $sel_t ? 'font-weight:bold' : ''; ?>"><?php echo esc_html($slug); ?></a>
-        <?php endforeach; endforeach; ?>
-        <?php if ($sel_t) : ?>— <a href="<?php echo $url(['tecnologia' => '']); ?>">quitar filtro</a><?php endif; ?>
-    </p>
     <p>
         <?php foreach ($marcas as $marca) : ?>
             <a href="<?php echo $url(['marca' => $marca['slug']]); ?>" style="margin-right:.6rem;<?php echo $marca['slug'] === $sel_m ? 'font-weight:bold' : ''; ?>"><?php echo esc_html($marca['marca_titulo']); ?></a>
@@ -301,6 +312,10 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
         <p><?php echo $ficha_m['marca_relacion'] ?? [] ? esc_html(implode(', ', (array) $ficha_m['marca_relacion'])) : '<em>sin relacionadas ([])</em>'; ?></p>
         <?php echo $json($ficha_m); ?>
     <?php endif; ?>
+
+
+
+    
 
 <?php endif; ?>
 </main>
