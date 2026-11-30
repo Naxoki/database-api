@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.9.0
+ * Version: 2.10.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.9.0');
+define('DBE_CAT_VERSION', '2.10.0');
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
 define('DBE_CAT_IDIOMAS', ['es', 'en']);
 // Idioma base: respaldo cuando falta una traducción.
@@ -300,11 +300,30 @@ function dbe_cat_marca_resumen($id) {
     ];
 }
 
-// URL de un campo de imagen o archivo (acepta URL, array de ACF o ID de adjunto).
+// URL de un campo de imagen o archivo (acepta URL, array de ACF o ID de adjunto), con ?v= de la fecha del archivo.
 function dbe_cat_url_archivo($valor) {
-    if (is_array($valor)) return (string) ($valor['url'] ?? '');
-    if (is_numeric($valor) && $valor) return (string) wp_get_attachment_url((int) $valor);
-    return (string) $valor;
+    if (is_array($valor))                    $url = (string) ($valor['url'] ?? '');
+    elseif (is_numeric($valor) && $valor)    $url = (string) wp_get_attachment_url((int) $valor);
+    else                                     $url = (string) $valor;
+    return dbe_cat_url_con_version($url);
+}
+
+// Agrega ?v=<fecha de modificación del archivo> a una URL de wp-content/uploads, para que el navegador o un CDN
+// Si la URL no es de uploads o el archivo no existe en el disco, se devuelve tal cual.
+function dbe_cat_url_con_version($url) {
+    static $subidas = null;
+    if ($url === '') return '';
+    if ($subidas === null) $subidas = wp_upload_dir(null, false);
+    // Se compara sin el protocolo (http/https) para no fallar si la URL guardada usa el otro.
+    $base     = preg_replace('#^https?:#i', '', untrailingslashit((string) $subidas['baseurl']));
+    $sin_prot = preg_replace('#^https?:#i', '', strtok($url, '?#'));
+    if ($base === '' || strpos($sin_prot, $base . '/') !== 0) return $url;
+    $relativo = rawurldecode(substr($sin_prot, strlen($base)));
+    if (strpos($relativo, '..') !== false) return $url;   // nunca salir de la carpeta de uploads
+    $archivo = untrailingslashit((string) $subidas['basedir']) . $relativo;
+    $fecha   = is_file($archivo) ? filemtime($archivo) : false;
+    if (!$fecha) return $url;
+    return $url . (strpos($url, '?') === false ? '?' : '&') . 'v=' . $fecha;
 }
 
 // Foto de la bomba: la primera imagen de la galería.
@@ -337,7 +356,7 @@ function dbe_cat_kit_resumen($id) {
         'slug'            => dbe_cat_slug($id),
         'kit_codigo'      => get_the_title($id),
         'kit_descripcion' => dbe_cat_texto(dbe_cat_campo('kit_descripcion', $id)),
-        'kit_imagen'      => get_field('kit_imagen', $id) ?: null,
+        'kit_imagen'      => dbe_cat_url_archivo(get_field('kit_imagen', $id)) ?: null,
         'kit_categoria'   => dbe_cat_terminos($id, 'kit_categoria'),
         'updated_at'      => get_post_modified_time('c', true, $id),
     ];
@@ -614,7 +633,7 @@ add_action('rest_api_init', function () {
                 'descripcion' => dbe_cat_termino_texto($termino, 'descripcion', $termino->description),
                 'descripcion_larga' => $con_larga ? dbe_cat_termino_texto($termino, 'descripcion_larga', '') : false,
                 'padre'       => $termino->parent ? (($padre = get_term($termino->parent)) && !is_wp_error($padre) ? dbe_cat_slug_termino($padre) : null) : null,
-                'foto'        => $con_foto ? (get_field('bomba_categoria_foto', $termino) ?: null) : false,
+                'foto'        => $con_foto ? (dbe_cat_url_archivo(get_field('bomba_categoria_foto', $termino)) ?: null) : false,
             ], fn($valor) => $valor !== false), $terminos);
         };
         return ['idioma' => dbe_cat_idioma(), 'bomba_categoria' => $formatear('bomba_categoria', true), 'kit_categoria' => $formatear('kit_categoria', false),
@@ -766,6 +785,38 @@ foreach (['bomba_categoria', 'kit_categoria', 'marca_tecnologia'] as $taxonomia)
         });
     }
 }
+
+// Imágenes y archivos (adjuntos): borrar o reemplazar uno cambia lo que entrega la API (una URL que deja de existir
+// o un ?v= nuevo), pero no pasa por save_post de la bomba, marca o kit. Se limpia la caché y se avisa a los sitios.
+function dbe_cat_adjunto_cambiado($adjunto_id, $accion) {
+    $adjunto = get_post($adjunto_id);
+    if (!$adjunto || $adjunto->post_type !== 'attachment') return;
+    dbe_cat_cache_limpiar();
+    dbe_cat_avisar(dbe_cat_sitios_activos(), dbe_cat_payload($adjunto, $accion));
+}
+
+// Adjuntos creados en esta petición: al subir un archivo nuevo WordPress también guarda sus metadatos,
+// y eso no debe avisar (un archivo nuevo no cambia nada hasta que se elige en un campo y se guarda el contenido).
+function dbe_cat_adjuntos_nuevos($adjunto_id = null) {
+    static $nuevos = [];
+    if ($adjunto_id !== null) $nuevos[(int) $adjunto_id] = true;
+    return $nuevos;
+}
+add_action('add_attachment', 'dbe_cat_adjuntos_nuevos');
+
+// Borrado de un adjunto desde la Biblioteca de medios.
+add_action('delete_attachment', fn($adjunto_id) => dbe_cat_adjunto_cambiado($adjunto_id, 'retirado'));
+
+// Archivo de un adjunto existente reemplazado o editado (editor de imágenes, plugins de reemplazo, regenerar miniaturas).
+add_filter('wp_update_attachment_metadata', function ($metadatos, $adjunto_id) {
+    if (!isset(dbe_cat_adjuntos_nuevos()[(int) $adjunto_id])) dbe_cat_adjunto_cambiado($adjunto_id, 'actualizado');
+    return $metadatos;
+}, 10, 2);
+
+// Plugin «Enable Media Replace»: avisa al terminar el reemplazo (por si no actualiza los metadatos).
+add_action('enable-media-replace-upload-done', function ($url_nueva, $url_anterior = '', $adjunto_id = 0) {
+    if ($adjunto_id) dbe_cat_adjunto_cambiado($adjunto_id, 'actualizado');
+}, 10, 3);
 
 /* ==================================================================
  * 8. VALIDACIÓN: el código del kit (título) no se repite
