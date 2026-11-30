@@ -35,6 +35,10 @@
  *   «tipo» (v2.9.0+) y el color (marca_color, v2.5.0+) antes del JSON. Los logos de tipo
  *   «blanco» se muestran sobre fondo oscuro.
  * - El bloque de estado muestra sitio_codigo_extra (v2.9.0+) como texto, sin ejecutarlo.
+ * - Kits y Marcas muestran una tabla con las bombas de cada uno (kit_bombas / bombas, v2.11.0+):
+ *   deben salir todos los kits y todas las marcas que permite el sitio, aunque no tengan bombas
+ *   (se ven con «[]»). Cada bomba enlaza a su ficha. Las fichas de kit y de marca muestran
+ *   también sus bombas, kit_marcas, kits y marca_relacion (filtradas por las reglas del sitio).
  *
  * Solo para pruebas: borrar la plantilla cuando se termine.
  */
@@ -64,6 +68,21 @@ $url = function (array $cambios) use ($idi, $sel_b, $sel_k, $sel_m, $sel_c, $sel
 $json = function ($datos) {
     return '<pre style="max-height:420px;overflow:auto;background:#888888;padding:.6rem;font-size:12px">'
         . esc_html(wp_json_encode($datos, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . '</pre>';
+};
+
+// Muestra una lista de resúmenes de bomba (foto, modelo y título corto) con enlace a su ficha.
+// $bombas === null: la respuesta no trae el campo (catálogo anterior a v2.11.0).
+$mostrar_bombas = function ($bombas) use ($url) {
+    if ($bombas === null) return '<em>no viene el campo (el catálogo no es v2.11.0 o superior)</em>';
+    if (!$bombas) return '<em>sin bombas visibles ([])</em>';
+    $html = '<div style="display:flex;gap:.5rem;flex-wrap:wrap">';
+    foreach ((array) $bombas as $bomba) {
+        $html .= '<a href="' . $url(['bomba' => $bomba['slug'] ?? '']) . '" style="display:block;width:110px;padding:.3rem;border:1px solid #888;text-align:center;font-size:12px;text-decoration:none">'
+               . (!empty($bomba['bomba_foto']) ? '<img src="' . esc_url($bomba['bomba_foto']) . '" alt="" style="max-width:100%;max-height:70px;display:block;margin:0 auto .2rem">' : '<span style="display:block;height:70px;line-height:70px;color:#888">sin foto</span>')
+               . '<strong>' . esc_html($bomba['bomba_titulo'] ?? '') . '</strong><br>'
+               . esc_html($bomba['bomba_titulo_corto'] ?? '') . '</a>';
+    }
+    return $html . '</div>';
 };
 
 $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
@@ -186,10 +205,28 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
             <a href="<?php echo $url(['kit' => $kit['slug']]); ?>" style="margin-right:.6rem;<?php echo $kit['slug'] === $sel_k ? 'font-weight:bold' : ''; ?>"><?php echo esc_html($kit['kit_codigo']); ?></a>
         <?php endforeach; ?>
     </p>
+    <h3>Bombas de cada kit (kit_bombas)</h3>
+    <p>Deben salir todos los kits publicados, tengan o no bombas; un kit sin bombas visibles muestra <code>[]</code>.</p>
+    <table style="width:100%;border-collapse:collapse;font-size:13px" border="1" cellpadding="6">
+        <tr><th style="width:22%">Kit</th><th>Bombas</th></tr>
+        <?php foreach ($kits as $kit) : ?>
+            <tr style="vertical-align:top">
+                <td><a href="<?php echo $url(['kit' => $kit['slug']]); ?>"><strong><?php echo esc_html($kit['kit_codigo']); ?></strong></a><br>
+                    <?php echo esc_html($kit['kit_descripcion'] ?? ''); ?><br>
+                    <small><?php echo array_key_exists('kit_bombas', $kit) ? count((array) $kit['kit_bombas']) . ' bomba(s)' : ''; ?></small></td>
+                <td><?php echo $mostrar_bombas(array_key_exists('kit_bombas', $kit) ? $kit['kit_bombas'] : null); ?></td>
+            </tr>
+        <?php endforeach; ?>
+    </table>
     <?php echo $json($kits); ?>
     <?php if ($sel_k) : ?>
         <h3>Ficha de kit (/kits/<?php echo esc_html($sel_k); ?>)</h3>
-        <?php echo $json($pedir('kits/' . $sel_k)); ?>
+        <?php $ficha_k = (array) $pedir('kits/' . $sel_k); ?>
+        <h4>Bombas del kit (kit_bombas)</h4>
+        <?php echo $mostrar_bombas(array_key_exists('kit_bombas', $ficha_k) ? $ficha_k['kit_bombas'] : null); ?>
+        <h4>Marcas del kit (kit_marcas, solo las que el sitio ve)</h4>
+        <p><?php echo $ficha_k['kit_marcas'] ?? [] ? esc_html(implode(', ', array_column((array) $ficha_k['kit_marcas'], 'marca_titulo'))) : '<em>sin marcas ([])</em>'; ?></p>
+        <?php echo $json($ficha_k); ?>
     <?php endif; ?>
 
     <?php /* ---------------------------- MARCAS ---------------------------- */
@@ -210,6 +247,18 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
             <a href="<?php echo $url(['marca' => $marca['slug']]); ?>" style="margin-right:.6rem;<?php echo $marca['slug'] === $sel_m ? 'font-weight:bold' : ''; ?>"><?php echo esc_html($marca['marca_titulo']); ?></a>
         <?php endforeach; ?>
     </p>
+    <h3>Bombas de cada marca (bombas)</h3>
+    <p>Deben salir todas las marcas que permite la regla del sitio, tengan o no bombas; una marca sin bombas visibles muestra <code>[]</code>.</p>
+    <table style="width:100%;border-collapse:collapse;font-size:13px" border="1" cellpadding="6">
+        <tr><th style="width:22%">Marca</th><th>Bombas</th></tr>
+        <?php foreach ($marcas as $marca) : ?>
+            <tr style="vertical-align:top">
+                <td><a href="<?php echo $url(['marca' => $marca['slug']]); ?>"><strong><?php echo esc_html($marca['marca_titulo']); ?></strong></a><br>
+                    <small><?php echo array_key_exists('bombas', $marca) ? count((array) $marca['bombas']) . ' bomba(s)' : ''; ?></small></td>
+                <td><?php echo $mostrar_bombas(array_key_exists('bombas', $marca) ? $marca['bombas'] : null); ?></td>
+            </tr>
+        <?php endforeach; ?>
+    </table>
     <?php echo $json($marcas); ?>
     <?php if ($sel_m) : ?>
         <h3>Ficha de marca (/marcas/<?php echo esc_html($sel_m); ?>)</h3>
@@ -244,6 +293,12 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
                 <?php else : ?>sin color (null)<?php endif; ?>
             </span>
         </div>
+        <h4>Bombas de la marca (bombas)</h4>
+        <?php echo $mostrar_bombas($ficha_m['bombas'] ?? []); ?>
+        <h4>Kits de la marca (kits)</h4>
+        <p><?php echo $ficha_m['kits'] ?? [] ? esc_html(implode(', ', array_column((array) $ficha_m['kits'], 'kit_codigo'))) : '<em>sin kits ([])</em>'; ?></p>
+        <h4>Marcas relacionadas (marca_relacion, solo las que el sitio ve)</h4>
+        <p><?php echo $ficha_m['marca_relacion'] ?? [] ? esc_html(implode(', ', (array) $ficha_m['marca_relacion'])) : '<em>sin relacionadas ([])</em>'; ?></p>
         <?php echo $json($ficha_m); ?>
     <?php endif; ?>
 

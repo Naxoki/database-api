@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.10.0
+ * Version: 2.11.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.10.0');
+define('DBE_CAT_VERSION', '2.11.0');
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
 define('DBE_CAT_IDIOMAS', ['es', 'en']);
 // Idioma base: respaldo cuando falta una traducción.
@@ -129,24 +129,47 @@ function dbe_cat_bombas_visibles($sitio_id) {
     return $memo[$sitio_id];
 }
 
-// IDs de los kits visibles: los de las bombas visibles, publicados y ordenados por código.
-function dbe_cat_kits_visibles($sitio_id) {
-    $kits = [];
-    foreach (dbe_cat_bombas_visibles($sitio_id) as $bomba_id) {
-        $kits = array_merge($kits, dbe_cat_ids(get_field('bomba_kits', $bomba_id)));
-    }
-    $kits = dbe_cat_publicados(array_values(array_unique($kits)));
-    usort($kits, fn($kit_a, $kit_b) => strnatcasecmp(get_the_title($kit_a), get_the_title($kit_b)));
-    return $kits;
+// IDs publicados de un tipo de contenido, ordenados por título en orden natural (opcionalmente solo los de $solo_ids).
+function dbe_cat_publicados_ordenados($tipo, array $solo_ids = []) {
+    $args = ['post_type' => $tipo, 'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids'];
+    if ($solo_ids) $args['post__in'] = $solo_ids;
+    $ids = array_map('intval', get_posts($args));
+    usort($ids, fn($id_a, $id_b) => strnatcasecmp(get_the_title($id_a), get_the_title($id_b)));
+    return $ids;
 }
 
-// IDs de las marcas visibles: las de las bombas visibles, publicadas y ordenadas por nombre.
+// IDs de los kits visibles: todos los publicados, tengan o no bombas (el sitio no tiene regla de kits), ordenados por código.
+function dbe_cat_kits_visibles($sitio_id) {
+    static $memo = [];
+    if (!isset($memo[$sitio_id])) $memo[$sitio_id] = dbe_cat_publicados_ordenados('kit');
+    return $memo[$sitio_id];
+}
+
+// IDs de las marcas visibles: todas las publicadas que permite la regla sitio_marcas (vacía = todas), tengan o no bombas.
 function dbe_cat_marcas_visibles($sitio_id) {
-    $marcas = [];
-    foreach (dbe_cat_bombas_visibles($sitio_id) as $bomba_id) $marcas[] = (int) get_field('bomba_marca', $bomba_id);
-    $marcas = dbe_cat_publicados(array_values(array_unique(array_filter($marcas))));
-    usort($marcas, fn($marca_a, $marca_b) => strnatcasecmp(get_the_title($marca_a), get_the_title($marca_b)));
-    return $marcas;
+    static $memo = [];
+    if (!isset($memo[$sitio_id])) {
+        $permitidas = dbe_cat_ids(get_field('sitio_marcas', $sitio_id));
+        $memo[$sitio_id] = dbe_cat_publicados_ordenados('marca', $permitidas);
+    }
+    return $memo[$sitio_id];
+}
+
+// Deja solo las marcas que el sitio puede ver (las reglas del sitio mandan siempre).
+function dbe_cat_solo_marcas_visibles(array $marcas) {
+    return array_values(array_intersect($marcas, dbe_cat_marcas_visibles(dbe_cat_sitio())));
+}
+
+// Bombas de un kit que el sitio puede ver, como resúmenes ([] si no tiene o todas están fuera de sus reglas).
+function dbe_cat_kit_bombas($kit_id, $sitio_id) {
+    return array_values(array_map('dbe_cat_bomba_resumen',
+        array_intersect(dbe_cat_bombas_visibles($sitio_id), dbe_cat_ids(get_field('kit_bombas', $kit_id)))));
+}
+
+// Bombas de una marca que el sitio puede ver, como resúmenes ([] si no tiene o todas están fuera de sus reglas).
+function dbe_cat_marca_bombas($marca_id, $sitio_id) {
+    return array_values(array_map('dbe_cat_bomba_resumen', array_filter(dbe_cat_bombas_visibles($sitio_id),
+        fn($bomba_id) => (int) get_field('bomba_marca', $bomba_id) === (int) $marca_id)));
 }
 
 /* ==================================================================
@@ -529,9 +552,10 @@ add_action('rest_api_init', function () {
                     : new WP_Error('no_encontrada', 'Bomba no encontrada.', ['status' => 404]);
     });
 
-    // Kits de las bombas visibles: ?buscar=476-194&categoria=humedos
+    // Todos los kits publicados (tengan o no bombas): ?buscar=476-194&categoria=humedos&marca=fta-pump
     dbe_cat_ruta('/kits', function (WP_REST_Request $req) {
-        $kits = dbe_cat_kits_visibles(dbe_cat_sitio());
+        $sitio_id = dbe_cat_sitio();
+        $kits     = dbe_cat_kits_visibles($sitio_id);
         // Búsqueda por código ignorando espacios, puntos, guiones y mayúsculas.
         if ($busqueda = $req->get_param('buscar')) {
             $normalizar = fn($texto) => strtolower(preg_replace('/[\s\.\-_]+/', '', $texto));
@@ -543,12 +567,18 @@ add_action('rest_api_init', function () {
             $termino = dbe_cat_resolver_termino($categoria_pedida, 'kit_categoria');
             $kits    = array_filter($kits, fn($kit_id) => $termino && has_term($termino->term_id, 'kit_categoria', $kit_id));
         }
-        // Filtro por marca (slug).
+        // Filtro por marca (slug): una marca que el sitio no ve no devuelve nada.
         if ($marca_pedida = $req->get_param('marca')) {
-            $marca = get_page_by_path(sanitize_title($marca_pedida), OBJECT, 'marca');
-            $kits  = array_filter($kits, fn($kit_id) => $marca && in_array($marca->ID, dbe_cat_ids(get_field('kit_marcas', $kit_id)), true));
+            $marca    = get_page_by_path(sanitize_title($marca_pedida), OBJECT, 'marca');
+            $marca_id = $marca && in_array($marca->ID, dbe_cat_marcas_visibles($sitio_id), true) ? $marca->ID : 0;
+            $kits     = array_filter($kits, fn($kit_id) => $marca_id && in_array($marca_id, dbe_cat_ids(get_field('kit_marcas', $kit_id)), true));
         }
-        return array_values(array_map('dbe_cat_kit_resumen', $kits));
+        // Resumen de cada kit + sus bombas visibles (misma forma que en la ficha).
+        return array_values(array_map(function ($kit_id) use ($sitio_id) {
+            $datos = dbe_cat_kit_resumen($kit_id);
+            $datos['kit_bombas'] = dbe_cat_kit_bombas($kit_id, $sitio_id);
+            return $datos;
+        }, $kits));
     });
 
     // Ficha de kit: /kits/476-194-351
@@ -564,28 +594,29 @@ add_action('rest_api_init', function () {
         $datos['kit_detalles'] = dbe_cat_texto(dbe_cat_campo('kit_detalles', $kit->ID));
         // Botón adicional opcional: null si está apagado o sin enlace.
         $datos['kit_boton']    = dbe_cat_boton(get_field('kit_boton_active', $kit->ID), get_field('kit_adicional_boton', $kit->ID), 'kit_adicional_boton_titulo', 'kit_adicional_boton_enlace');
-        $datos['kit_marcas']   = array_map('dbe_cat_marca_resumen', dbe_cat_publicados(dbe_cat_ids(get_field('kit_marcas', $kit->ID))));
-        // Solo las bombas del kit que este sitio puede ver.
-        $datos['kit_bombas']   = array_values(array_map('dbe_cat_bomba_resumen',
-            array_intersect(dbe_cat_ids(get_field('kit_bombas', $kit->ID)), dbe_cat_bombas_visibles($sitio_id))));
+        // Solo las marcas y bombas del kit que este sitio puede ver.
+        $datos['kit_marcas']   = array_map('dbe_cat_marca_resumen', dbe_cat_solo_marcas_visibles(dbe_cat_ids(get_field('kit_marcas', $kit->ID))));
+        $datos['kit_bombas']   = dbe_cat_kit_bombas($kit->ID, $sitio_id);
         return $datos;
     });
 
-    // Marcas con al menos una bomba visible: ?tecnologia=diafragma
+    // Marcas que permite la regla del sitio (tengan o no bombas): ?tecnologia=diafragma
     dbe_cat_ruta('/marcas', function (WP_REST_Request $req) {
-        $marcas = dbe_cat_marcas_visibles(dbe_cat_sitio());
+        $sitio_id = dbe_cat_sitio();
+        $marcas   = dbe_cat_marcas_visibles($sitio_id);
         // Filtro opcional por tecnología (slug nativo o traducido); si no existe, no devuelve nada.
         if ($tecnologia_pedida = $req->get_param('tecnologia')) {
             $tecnologia = dbe_cat_resolver_termino($tecnologia_pedida, 'marca_tecnologia');
             $marcas     = array_filter($marcas, fn($marca_id) => $tecnologia && has_term($tecnologia->term_id, 'marca_tecnologia', $marca_id));
         }
-        return array_values(array_map(function ($marca_id) {
+        return array_values(array_map(function ($marca_id) use ($sitio_id) {
             $datos = dbe_cat_marca_resumen($marca_id);
             $datos['marca_portada']     = dbe_cat_marca_portadas($marca_id)[0]['imagen'] ?? null;   // primera portada
             $datos['marca_color']       = dbe_cat_marca_color($marca_id);
             $datos['marca_descripcion_corta'] = dbe_cat_texto(dbe_cat_campo('marca_descripcion_corta', $marca_id));
             $datos['bomba_categoria']   = dbe_cat_terminos($marca_id, 'bomba_categoria');
             $datos['marca_tecnologia']  = dbe_cat_terminos($marca_id, 'marca_tecnologia');
+            $datos['bombas']            = dbe_cat_marca_bombas($marca_id, $sitio_id);   // misma forma que en la ficha
             return $datos;
         }, $marcas));
     });
@@ -609,12 +640,11 @@ add_action('rest_api_init', function () {
         $datos['marca_descripcion_larga'] = dbe_cat_texto(dbe_cat_campo('marca_descripcion_larga', $id));
         $datos['marca_enlace_fabricante'] = trim((string) get_field('marca_enlace_fabricante', $id)) ?: null;   // enlace opcional: null si falta
         $datos['marca_color']             = dbe_cat_marca_color($id);
-        $datos['marca_relacion']          = array_map('get_the_title', dbe_cat_publicados(dbe_cat_ids(get_field('marca_relacion', $id))));
+        $datos['marca_relacion']          = array_map('get_the_title', dbe_cat_solo_marcas_visibles(dbe_cat_ids(get_field('marca_relacion', $id))));
         $datos['bomba_categoria']         = dbe_cat_terminos($id, 'bomba_categoria');
         $datos['marca_tecnologia']        = dbe_cat_terminos($id, 'marca_tecnologia');
         // Bombas y kits de la marca que este sitio puede ver.
-        $datos['bombas'] = array_map('dbe_cat_bomba_resumen',
-            get_posts(dbe_cat_query_bombas($sitio_id, ['fields' => 'ids', 'meta_query' => [['key' => 'bomba_marca', 'value' => $id]]])));
+        $datos['bombas'] = dbe_cat_marca_bombas($id, $sitio_id);
         $datos['kits'] = array_values(array_map('dbe_cat_kit_resumen',
             array_filter(dbe_cat_kits_visibles($sitio_id), fn($kit_id) => in_array($id, dbe_cat_ids(get_field('kit_marcas', $kit_id)), true))));
         return $datos;
