@@ -16,7 +16,7 @@
  * ------------------------------------------------------------------
  * - Plugin «Catálogo Cliente» activo y configurado (Ajustes → Catálogo: URL y clave).
  * - Ficha del sitio publicada en el catálogo, con al menos una bomba visible.
- * - Catálogo servidor con catalogo-api v2.0.0 o superior.
+ * - Catálogo servidor con catalogo-api v2.0.0 o superior (v2.9.0+ para el tipo de logos y portadas).
  *
  * CÓMO PROBAR LOS IDIOMAS
  * ------------------------------------------------------------------
@@ -31,8 +31,11 @@
  *   nativo (catalogo-api v2.2.0+). Con el mismo filtro, ambos enlaces deben dar la misma lista.
  * - La sección Marcas filtra por tecnología (?tecnologia=, catalogo-api v2.3.0+) con el slug
  *   nativo y el traducido, y cada marca muestra su campo «marca_tecnologia».
- * - La ficha de marca muestra los logos, la portada (marca_portada, v2.4.0+) y una muestra del
- *   color (marca_color, v2.5.0+) antes del JSON.
+ * - La ficha de marca muestra los logos (marca_logos) y las portadas (marca_portadas) con su
+ *   «tipo» (v2.9.0+), marca con ★ los que la API eligió como principales (marca_logo del listado
+ *   y marca_portada) y muestra el color (marca_color, v2.5.0+) antes del JSON. Los logos de tipo
+ *   «blanco» se muestran sobre fondo oscuro.
+ * - El bloque de estado muestra sitio_codigo_extra (v2.9.0+) como texto, sin ejecutarlo.
  *
  * Solo para pruebas: borrar la plantilla cuando se termine.
  */
@@ -87,6 +90,11 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
         permitidos: <strong><?php echo esc_html(implode(', ', (array) ($estado['idiomas']['permitidos'] ?? []))); ?></strong>,
         aplicado ahora: <strong><?php echo esc_html($estado['idiomas']['actual'] ?? '—'); ?></strong>
         <?php if (!isset($estado['idiomas'])) : ?>(el catálogo no es v1.2.0 o superior)<?php endif; ?>
+    </p>
+    <p><strong>Código extra del sitio (sitio_codigo_extra):</strong>
+        <?php if (!array_key_exists('sitio_codigo_extra', $estado)) : ?>no viene (el catálogo no es v2.9.0 o superior)
+        <?php elseif ($estado['sitio_codigo_extra'] === null) : ?>vacío (null)
+        <?php else : ?></p><pre style="background:#eee;padding:.6rem;font-size:12px;white-space:pre-wrap"><?php echo esc_html($estado['sitio_codigo_extra']); ?></pre><p><?php endif; ?>
     </p>
     <?php echo $json($estado); ?>
 
@@ -206,14 +214,33 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
     <?php echo $json($marcas); ?>
     <?php if ($sel_m) : ?>
         <h3>Ficha de marca (/marcas/<?php echo esc_html($sel_m); ?>)</h3>
-        <?php $ficha_m = (array) $pedir('marcas/' . $sel_m); ?>
-        <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin-bottom:.8rem">
-            <?php foreach ((array) ($ficha_m['marca_logo'] ?? []) as $logo) : ?>
-                <img src="<?php echo esc_url($logo); ?>" alt="Logo" style="max-height:60px;background:#fff;padding:4px">
-            <?php endforeach; ?>
-            <?php if (!empty($ficha_m['marca_portada'])) : ?>
-                <img src="<?php echo esc_url($ficha_m['marca_portada']); ?>" alt="Portada" style="max-height:90px">
-            <?php endif; ?>
+        <?php $ficha_m = (array) $pedir('marcas/' . $sel_m);
+        // Logo principal: el que entrega el resumen de la marca en /marcas (en la ficha, marca_logo es la lista de URL).
+        $logo_principal = '';
+        foreach ($marcas as $marca) { if ($marca['slug'] === $sel_m) $logo_principal = $marca['marca_logo'] ?? ''; }
+        // Muestra una lista [{imagen, tipo}] como fichas con la imagen, el tipo y ★ si es la principal.
+        $mostrar_imagenes = function ($filas, $principal, $alto) {
+            if (!$filas) { echo '<p><em>Sin filas ([]).</em></p>'; return; }
+            echo '<div style="display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:.8rem">';
+            foreach ($filas as $fila) {
+                $tipo  = $fila['tipo'] ?? null;
+                $fondo = strpos((string) $tipo, 'blanco') !== false ? '#333' : '#fff';   // los logos blancos no se ven sobre blanco
+                echo '<figure style="margin:0;padding:.4rem;border:1px solid #888;text-align:center;font-size:12px">'
+                   . '<img src="' . esc_url($fila['imagen'] ?? '') . '" alt="" style="max-height:' . (int) $alto . 'px;max-width:220px;background:' . $fondo . ';padding:4px">'
+                   . '<figcaption>' . ($fila['imagen'] === $principal ? '★ ' : '')
+                   . ($tipo === null ? '<em>sin tipo (null)</em>' : '<code>' . esc_html($tipo) . '</code>') . '</figcaption></figure>';
+            }
+            echo '</div>';
+        };
+        ?>
+        <?php if (isset($ficha_m['marca_logos'][0]) && array_key_exists('id_logo', $ficha_m['marca_logos'][0])) : ?>
+            <p><strong>Aviso:</strong> la API aún entrega <code>id_logo</code>; el catálogo no es v2.9.0 o superior.</p>
+        <?php endif; ?>
+        <h4>Logos (marca_logos) — ★ = marca_logo del listado</h4>
+        <?php $mostrar_imagenes((array) ($ficha_m['marca_logos'] ?? []), $logo_principal, 60); ?>
+        <h4>Portadas (marca_portadas) — ★ = marca_portada</h4>
+        <?php $mostrar_imagenes((array) ($ficha_m['marca_portadas'] ?? []), $ficha_m['marca_portada'] ?? '', 110); ?>
+        <div style="margin-bottom:.8rem">
             <span>
                 Color:
                 <?php if (!empty($ficha_m['marca_color'])) : ?>

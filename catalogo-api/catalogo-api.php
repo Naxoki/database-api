@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.8.0
+ * Version: 2.9.0
  * Requires PHP: 7.4
  */
 
@@ -20,13 +20,16 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.8.0');
+define('DBE_CAT_VERSION', '2.9.0');
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
 define('DBE_CAT_IDIOMAS', ['es', 'en']);
 // Idioma base: respaldo cuando falta una traducción.
 define('DBE_CAT_IDIOMA_BASE', 'es');
 // Namespace de las rutas REST: /wp-json/dbe-catalogo/v1/.
 define('DBE_CAT_NS', 'dbe-catalogo/v1');
+// Tipo de logo y de portada que se entrega como imagen única (marca_logo, marca_portada); si la marca no tiene ese tipo, se usa la primera fila.
+define('DBE_CAT_LOGO_PRINCIPAL', 'principal-color');
+define('DBE_CAT_PORTADA_PRINCIPAL', 'banner-principal');
 // Tipos de contenido que disparan avisos y entran en /cambios.
 define('DBE_CAT_TIPOS', ['bomba', 'marca', 'kit']);
 
@@ -256,14 +259,22 @@ function dbe_cat_terminos($post_id, $taxonomia) {
     ], $terminos);
 }
 
-// Logos de una marca como [{imagen, id_logo}] (lee marca_logo_imagen o, si no existe, el nombre anterior "imagen").
+// Logos de una marca como [{imagen, tipo}] (lee marca_logo_imagen o, si no existe, el nombre anterior "imagen"; tipo = valor del select marca_logo_tipo).
 function dbe_cat_marca_logos($id) {
     $logos = [];
-    foreach ((array) get_field('marca_logo', $id) as $fila) {
+    foreach (dbe_cat_filas(get_field('marca_logo', $id)) as $fila) {
         $imagen = dbe_cat_url_archivo($fila['marca_logo_imagen'] ?? ($fila['imagen'] ?? ''));
-        if ($imagen !== '') $logos[] = ['imagen' => $imagen, 'id_logo' => dbe_cat_texto($fila['marca_logo_id_logo'] ?? '')];
+        if ($imagen !== '') $logos[] = ['imagen' => $imagen, 'tipo' => dbe_cat_texto($fila['marca_logo_tipo'] ?? '')];
     }
     return $logos;
+}
+
+// URL de la imagen del tipo preferido dentro de una lista [{imagen, tipo}]; si no hay ese tipo, la primera; null si la lista está vacía.
+function dbe_cat_imagen_preferida(array $filas, $tipo_preferido) {
+    foreach ($filas as $fila) {
+        if ($fila['tipo'] === $tipo_preferido) return $fila['imagen'];
+    }
+    return $filas[0]['imagen'] ?? null;
 }
 
 // Color de la marca como "#rrggbb" (selector de color de ACF); null si está vacío o no es un color válido.
@@ -271,12 +282,12 @@ function dbe_cat_marca_color($id) {
     return sanitize_hex_color((string) get_field('marca_color', $id)) ?: null;
 }
 
-// Portadas de una marca como [{imagen, id_portada}] (repeater marca_portada: marca_portada_imagen y marca_portada_id).
+// Portadas de una marca como [{imagen, tipo}] (repeater marca_portada: marca_portada_imagen y el select marca_portada_tipo).
 function dbe_cat_marca_portadas($id) {
     $portadas = [];
-    foreach ((array) get_field('marca_portada', $id) as $fila) {
+    foreach (dbe_cat_filas(get_field('marca_portada', $id)) as $fila) {
         $imagen = dbe_cat_url_archivo($fila['marca_portada_imagen'] ?? '');
-        if ($imagen !== '') $portadas[] = ['imagen' => $imagen, 'id_portada' => dbe_cat_texto($fila['marca_portada_id'] ?? '')];
+        if ($imagen !== '') $portadas[] = ['imagen' => $imagen, 'tipo' => dbe_cat_texto($fila['marca_portada_tipo'] ?? '')];
     }
     return $portadas;
 }
@@ -289,15 +300,14 @@ function dbe_cat_boton($activo, $grupo, $base_titulo, $base_enlace) {
     return ['titulo' => dbe_cat_texto(dbe_cat_fila($grupo, $base_titulo)), 'enlace' => $enlace];
 }
 
-// Datos básicos de una marca (id, slug, nombre y primer logo).
+// Datos básicos de una marca (id, slug, nombre y logo principal: el de tipo DBE_CAT_LOGO_PRINCIPAL o, si no hay, el primero).
 function dbe_cat_marca_resumen($id) {
     if (!$id) return null;
-    $logos = array_column(dbe_cat_marca_logos($id), 'imagen');
     return [
         'id'           => (int) $id,
         'slug'         => dbe_cat_slug($id),
         'marca_titulo' => get_the_title($id),
-        'marca_logo'   => $logos[0] ?? null,
+        'marca_logo'   => dbe_cat_imagen_preferida(dbe_cat_marca_logos($id), DBE_CAT_LOGO_PRINCIPAL),
     ];
 }
 
@@ -480,6 +490,8 @@ add_action('rest_api_init', function () {
                 'permitidos' => dbe_cat_idiomas_sitio($sitio_id),
                 'actual'     => dbe_cat_idioma(),   // el de esta petición (?idioma= o el del sitio)
             ],
+            // Código propio del sitio para insertar en sus páginas (sin formato de ACF: sin <p> automáticos); null si está vacío.
+            'sitio_codigo_extra' => dbe_cat_texto(get_field('sitio_codigo_extra', $sitio_id, false)),
             'version' => DBE_CAT_VERSION,
             'hora'    => gmdate('c'),
         ];
@@ -561,7 +573,7 @@ add_action('rest_api_init', function () {
         }
         return array_values(array_map(function ($marca_id) {
             $datos = dbe_cat_marca_resumen($marca_id);
-            $datos['marca_portada']     = dbe_cat_marca_portadas($marca_id)[0]['imagen'] ?? null;   // primera portada
+            $datos['marca_portada']     = dbe_cat_imagen_preferida(dbe_cat_marca_portadas($marca_id), DBE_CAT_PORTADA_PRINCIPAL);
             $datos['marca_color']       = dbe_cat_marca_color($marca_id);
             $datos['marca_descripcion_corta'] = dbe_cat_texto(dbe_cat_campo('marca_descripcion_corta', $marca_id));
             $datos['bomba_categoria']   = dbe_cat_terminos($marca_id, 'bomba_categoria');
@@ -581,9 +593,9 @@ add_action('rest_api_init', function () {
         $id    = $marca->ID;
         $datos = dbe_cat_marca_resumen($id);
         $datos['marca_logo']              = array_column(dbe_cat_marca_logos($id), 'imagen');   // solo las URL
-        $datos['marca_logos']             = dbe_cat_marca_logos($id);                           // con el ID de cada logo
-        $datos['marca_portadas']          = dbe_cat_marca_portadas($id);                        // con el ID de cada portada
-        $datos['marca_portada']           = $datos['marca_portadas'][0]['imagen'] ?? null;      // primera portada (URL)
+        $datos['marca_logos']             = dbe_cat_marca_logos($id);                           // con el tipo de cada logo
+        $datos['marca_portadas']          = dbe_cat_marca_portadas($id);                        // con el tipo de cada portada
+        $datos['marca_portada']           = dbe_cat_imagen_preferida($datos['marca_portadas'], DBE_CAT_PORTADA_PRINCIPAL);   // portada principal (URL)
         $datos['idioma']                  = dbe_cat_idioma();
         $datos['marca_descripcion_corta'] = dbe_cat_texto(dbe_cat_campo('marca_descripcion_corta', $id));
         $datos['marca_descripcion_larga'] = dbe_cat_texto(dbe_cat_campo('marca_descripcion_larga', $id));
