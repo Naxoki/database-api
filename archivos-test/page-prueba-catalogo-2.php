@@ -21,7 +21,7 @@
  * - Las URL de imágenes se usan tal cual llegan (con su ?v=).
  * - Nunca llamar a la API desde JavaScript: la clave quedaría a la vista.
  *
- * Requiere catalogo-api v2.12.0+ (filtro ?tecnologia= en bombas y kits).
+ * Requiere dbe-catalogo-api v2.12.0+ (filtro ?tecnologia= en bombas y kits).
  * Solo para pruebas: borrar la plantilla cuando se termine.
  */
 
@@ -107,7 +107,7 @@ $bombas           = dbe_catalogo($con_idioma($ruta_bombas)) ?? [];
  * 4. /bombas/{slug} — ficha de una bomba
  * Aquí se toma la primera del listado; en un sitio real el slug llega por la URL.
  * ------------------------------------------------------------------ */
-$slug_bomba = $bombas[0]['slug'] ?? '';
+$slug_bomba = $bombas[3]['slug'] ?? '';
 $ficha      = $slug_bomba ? dbe_catalogo($con_idioma('bombas/' . $slug_bomba)) : null;
 ?>
 <h2>4. Ficha de bomba</h2>

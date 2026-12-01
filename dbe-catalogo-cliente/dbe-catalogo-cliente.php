@@ -2,11 +2,11 @@
 /**
  * Plugin Name: Catálogo Cliente
  * Description: Conecta este sitio con el catálogo central de bombas. Usa dbe_catalogo('bombas/f05m') en las plantillas. Un solo archivo: funciona como plugin de WordPress y como include en PHP nativo.
- * Version: 3.0.1
+ * Version: 3.0.2
  * Requires PHP: 7.4
  *
  * USO EN WORDPRESS
- *   Instalar como plugin (wp-content/plugins/catalogo-cliente/catalogo-cliente.php) y completar
+ *   Instalar como plugin (wp-content/plugins/dbe-catalogo-cliente/dbe-catalogo-cliente.php) y completar
  *   Ajustes → Catálogo (o definir DBE_CATALOGO_URL y DBE_CATALOGO_KEY en wp-config.php).
  *   Webhook: https://ESTE-SITIO/wp-json/dbe-catalogo-cliente/v1/aviso
  *
@@ -26,7 +26,7 @@
 // Evita cargar el archivo dos veces (por ejemplo plugin activo + require_once).
 if (defined('DBE_CLI_VERSION')) return;
 // Versión de este cliente (debe coincidir con "Version:" de arriba).
-define('DBE_CLI_VERSION', '3.0.1');
+define('DBE_CLI_VERSION', '3.0.2');
 // true si corre dentro de WordPress, false si es PHP nativo.
 define('DBE_CLI_WP', defined('ABSPATH'));
 

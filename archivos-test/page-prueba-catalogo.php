@@ -16,7 +16,7 @@
  * ------------------------------------------------------------------
  * - Plugin «Catálogo Cliente» activo y configurado (Ajustes → Catálogo: URL y clave).
  * - Ficha del sitio publicada en el catálogo, con al menos una bomba visible.
- * - Catálogo servidor con catalogo-api v2.0.0 o superior (v2.9.0+ para el tipo de logos y portadas).
+ * - Catálogo servidor con dbe-catalogo-api v2.0.0 o superior (v2.9.0+ para el tipo de logos y portadas).
  *
  * CÓMO PROBAR LOS IDIOMAS
  * ------------------------------------------------------------------
@@ -28,7 +28,7 @@
  * - La tabla «Comparar idiomas» muestra la misma ficha en los tres casos lado a lado.
  * - Cambia de bomba, kit o marca con los enlaces de cada sección (?bomba=, ?kit=, ?marca=).
  * - «Filtrar por categoría» pide /bombas y /kits con ?categoria= usando el slug traducido y el
- *   nativo (catalogo-api v2.2.0+). Con el mismo filtro, ambos enlaces deben dar la misma lista.
+ *   nativo (dbe-catalogo-api v2.2.0+). Con el mismo filtro, ambos enlaces deben dar la misma lista.
  * - «Filtrar por tecnología» (?tecnologia=) se aplica a /marcas (v2.3.0+) y a /bombas y /kits
  *   (v2.12.0+), con el slug nativo y el traducido: marcas con esa tecnología, sus bombas y los
  *   kits con alguna de esas marcas. Cada marca muestra su campo «marca_tecnologia».
@@ -145,7 +145,7 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
     </p>
 
     <h3>Filtrar por tecnología (?tecnologia=)</h3>
-    <p>La tecnología es de la marca: filtra las marcas que la tienen, sus bombas y los kits con alguna de esas marcas (catalogo-api v2.12.0+ para bombas y kits).
+    <p>La tecnología es de la marca: filtra las marcas que la tienen, sus bombas y los kits con alguna de esas marcas (dbe-catalogo-api v2.12.0+ para bombas y kits).
        Cada tecnología tiene dos enlaces (slug del idioma pedido y <code>slug_base</code>); los dos deben dar las mismas listas.</p>
     <p>
         <?php foreach ((array) ($categorias['marca_tecnologia'] ?? []) as $tecnologia) :

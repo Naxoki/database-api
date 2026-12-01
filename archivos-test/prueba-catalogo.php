@@ -6,7 +6,7 @@
  *
  * REQUISITOS DE FUNCIONAMIENTO
  * ------------------------------------------------------------------
- * 1. catalogo-cliente.php (catalogo-cliente/catalogo-cliente.php, v3.0.0) copiado en
+ * 1. catalogo-cliente.php (dbe-catalogo-cliente/dbe-catalogo-cliente.php, v3.0.2) copiado en
  *    ./catalogo/catalogo-cliente.php respecto a este archivo (o ajustar el require).
  * 2. ./catalogo/catalogo-config.php con la URL y la clave API de la ficha de este sitio
  *    en el catálogo (hay una plantilla en la carpeta "catalogo" junto a este archivo).
@@ -17,7 +17,7 @@
  * 4. PHP 7.4+ con la extensión curl activa, y salida HTTPS a dev.epumparts.cl
  *    (certificado SSL válido).
  * 5. Permiso de escritura en la carpeta ./catalogo/cache-catalogo/ (se crea sola).
- * 6. Catálogo servidor con catalogo-api v2.0.0 o superior.
+ * 6. Catálogo servidor con dbe-catalogo-api v2.0.0 o superior.
  * 7. (Opcional) Webhook: la URL pública de catalogo-cliente.php (ej.
  *    https://SITIO/catalogo/catalogo-cliente.php) en el campo "Webhook" de la ficha.
  *    No funciona en localhost.

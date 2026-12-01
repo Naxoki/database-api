@@ -1,6 +1,6 @@
 # API del catálogo de bombas — Guía de endpoints
 
-La API entrega el catálogo central de bombas, marcas y kits a cada sitio cliente, en JSON y solo lectura, autenticada con la Clave API del sitio. Esta guía describe cada endpoint de catalogo-api v2.12.0 para quien implemente un sitio consumidor.
+La API entrega el catálogo central de bombas, marcas y kits a cada sitio cliente, en JSON y solo lectura, autenticada con la Clave API del sitio. Esta guía describe cada endpoint de dbe-catalogo-api v2.12.0 para quien implemente un sitio consumidor.
 
 ## Inicio rápido
 
@@ -23,7 +23,7 @@ curl -H "X-DBE-Catalogo-Key: TU_CLAVE" \
 
 Si responde con el nombre del sitio y sus `totales`, la clave funciona.
 
-**Desde un sitio con el cliente oficial** (`catalogo-cliente.php`) no se arma la petición a mano: la función `dbe_catalogo($ruta)` agrega la clave, la caché y una copia de respaldo si la API no responde. Funciona igual en WordPress y en PHP nativo.
+**Desde un sitio con el cliente oficial** (`dbe-catalogo-cliente.php`) no se arma la petición a mano: la función `dbe_catalogo($ruta)` agrega la clave, la caché y una copia de respaldo si la API no responde. Funciona igual en WordPress y en PHP nativo.
 
 ```php
 $estado = dbe_catalogo('estado');
@@ -31,7 +31,7 @@ $bombas = dbe_catalogo('bombas?categoria=metalicas&idioma=en');
 $ficha  = dbe_catalogo('bombas/f05m');
 ```
 
-- **WordPress:** instalar `catalogo-cliente.php` como plugin y configurar URL y clave en *Ajustes → Catálogo*~~ (o las constantes `DBE_CATALOGO_URL` y `DBE_CATALOGO_KEY` en `wp-config.php`)~~.
+- **WordPress:** instalar `dbe-catalogo-cliente.php` como plugin y configurar URL y clave en *Ajustes → Catálogo*~~ (o las constantes `DBE_CATALOGO_URL` y `DBE_CATALOGO_KEY` en `wp-config.php`)~~.
 - **PHP nativo:** copiar el archivo como `<sitio>/catalogo/catalogo.php`, crear junto a él `catalogo-config.php` que devuelva `['url' => …, 'key' => …]` e incluirlo con `require_once` desde `functions.php`.
 
 **La API se llama siempre desde el servidor, nunca desde JavaScript:** la clave quedaría a la vista de cualquier visitante.
