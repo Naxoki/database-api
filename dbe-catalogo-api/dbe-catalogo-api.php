@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.17.0
+ * Version: 2.20.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.17.0');
+define('DBE_CAT_VERSION', '2.20.0');
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
 define('DBE_CAT_IDIOMAS', ['es', 'en']);
 // Idioma base: respaldo cuando falta una traducción.
@@ -330,6 +330,16 @@ function dbe_cat_marca_resumen($id) {
         'slug'         => dbe_cat_slug($id),
         'marca_titulo' => get_the_title($id),
         'marca_logo'   => dbe_cat_marca_logos($id)[0]['imagen'] ?? null,
+    ];
+}
+
+// Marca en su forma mínima para enlazarla: [slug, titulo, logo, descripcion]
+function dbe_cat_marca_enlace($marca_id) {
+    return [
+        'slug'        => dbe_cat_slug($marca_id),
+        'titulo'      => get_the_title($marca_id),
+        'logo'        => dbe_cat_marca_logos($marca_id)[0]['imagen'] ?? null,
+        'descripcion' => dbe_cat_texto(dbe_cat_campo('marca_descripcion_corta', $marca_id)),
     ];
 }
 
@@ -660,12 +670,8 @@ add_action('rest_api_init', function () {
         $datos['marca_descripcion_larga'] = dbe_cat_texto(dbe_cat_campo('marca_descripcion_larga', $id));
         $datos['marca_enlace_fabricante'] = trim((string) get_field('marca_enlace_fabricante', $id)) ?: null;   // enlace opcional: null si falta
         $datos['marca_color']             = dbe_cat_marca_color($id);
-        // Marcas relacionadas que este sitio puede ver (logo: el primero, o null).
-        $datos['marca_relacion']          = array_map(fn($marca_id) => [
-            'slug'   => dbe_cat_slug($marca_id),
-            'titulo' => get_the_title($marca_id),
-            'logo'   => dbe_cat_marca_logos($marca_id)[0]['imagen'] ?? null,
-        ], dbe_cat_solo_marcas_visibles(dbe_cat_ids(get_field('marca_relacion', $id))));
+        // Marcas relacionadas que este sitio puede ver.
+        $datos['marca_relacion']          = array_map('dbe_cat_marca_enlace', dbe_cat_solo_marcas_visibles(dbe_cat_ids(get_field('marca_relacion', $id))));
         $datos['bomba_categoria']         = dbe_cat_terminos($id, 'bomba_categoria');
         $datos['marca_tecnologia']        = dbe_cat_terminos($id, 'marca_tecnologia', true);
         // Bombas y kits de la marca que este sitio puede ver.
@@ -673,6 +679,21 @@ add_action('rest_api_init', function () {
         $datos['kits'] = array_values(array_map('dbe_cat_kit_resumen',
             array_filter(dbe_cat_kits_visibles($sitio_id), fn($kit_id) => in_array($id, dbe_cat_ids(get_field('kit_marcas', $kit_id)), true))));
         return $datos;
+    });
+
+    // Ficha de tecnología con sus marcas: /tecnologias/diafragma (slug nativo o traducido)
+    dbe_cat_ruta('/tecnologias/(?P<slug>[a-zA-Z0-9_\-]+)', function (WP_REST_Request $req) {
+        $tecnologia = dbe_cat_resolver_termino($req['slug'], 'marca_tecnologia');
+        if (!$tecnologia) return new WP_Error('no_encontrada', 'Tecnología no encontrada.', ['status' => 404]);
+        return [
+            'idioma'      => dbe_cat_idioma(),
+            'slug'        => dbe_cat_slug_termino($tecnologia),
+            'slug_base'   => $tecnologia->slug,
+            'titulo'      => dbe_cat_termino_texto($tecnologia, 'titulo', $tecnologia->name),
+            'descripcion' => dbe_cat_termino_texto($tecnologia, 'descripcion', $tecnologia->description),
+            // Solo las marcas que este sitio puede ver; [] si no hay.
+            'marcas'      => array_map('dbe_cat_marca_enlace', dbe_cat_marcas_con_tecnologia($tecnologia->slug, dbe_cat_sitio())),
+        ];
     });
 
     // Categorías de bomba y de kit, y tecnologías de marca

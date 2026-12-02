@@ -21,7 +21,7 @@
  * - Las URL de imágenes se usan tal cual llegan (con su ?v=).
  * - Nunca llamar a la API desde JavaScript: la clave quedaría a la vista.
  *
- * Requiere dbe-catalogo-api v2.12.0+ (filtro ?tecnologia= en bombas y kits).
+ * Requiere dbe-catalogo-api v2.19.0+ (ruta /tecnologias/{slug} con la descripción de cada marca).
  * Solo para pruebas: borrar la plantilla cuando se termine.
  */
 
@@ -268,12 +268,40 @@ $bombas_tecnologia  = $tecnologia ? (dbe_catalogo($con_idioma('bombas?tecnologia
 
 <?php
 /* ------------------------------------------------------------------
- * 10. /cambios — qué cambió en los últimos 7 días
+ * 10. /tecnologias/{slug} — ficha de tecnología con sus marcas (se toma la primera de /categorias)
+ * Devuelve null si la tecnología no existe.
+ * ------------------------------------------------------------------ */
+$slug_tecnologia  = $categorias['marca_tecnologia'][0]['slug_base'] ?? '';
+$ficha_tecnologia = $slug_tecnologia ? dbe_catalogo($con_idioma('tecnologias/' . $slug_tecnologia)) : null;
+?>
+<h2>10. Ficha de tecnología</h2>
+<?php if (!$ficha_tecnologia) : ?>
+    <p>No hay tecnología para mostrar.</p>
+<?php else : ?>
+    <h3><?php echo esc_html($ficha_tecnologia['titulo'] ?? ''); ?></h3>
+    <p><?php echo nl2br(esc_html($ficha_tecnologia['descripcion'] ?? '')); ?></p>
+    <ul>
+        <?php foreach ($ficha_tecnologia['marcas'] ?? [] as $marca) : ?>
+            <li>
+                <?php if (!empty($marca['logo'])) : ?>
+                    <img src="<?php echo esc_url($marca['logo']); ?>" alt="" style="max-height:30px;max-width:100px;vertical-align:middle">
+                <?php endif; ?>
+                <a href="<?php echo esc_url(add_query_arg('marca', $marca['slug'])); ?>"><?php echo esc_html($marca['titulo'] ?? ''); ?></a><br>
+                <?php echo esc_html($marca['descripcion'] ?? ''); ?>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+    <?php if (empty($ficha_tecnologia['marcas'])) : ?><p>Sin marcas con esta tecnología.</p><?php endif; ?>
+<?php endif; ?>
+
+<?php
+/* ------------------------------------------------------------------
+ * 11. /cambios — qué cambió en los últimos 7 días
  * ------------------------------------------------------------------ */
 $desde   = gmdate('Y-m-d\TH:i:s\Z', time() - 7 * DAY_IN_SECONDS);
 $cambios = dbe_catalogo('cambios?desde=' . rawurlencode($desde)) ?? [];
 ?>
-<h2>10. Cambios de los últimos 7 días</h2>
+<h2>11. Cambios de los últimos 7 días</h2>
 <ul>
     <?php foreach ($cambios as $cambio) : ?>
         <li><?php echo esc_html(($cambio['updated_at'] ?? '') . ' · ' . ($cambio['tipo'] ?? '') . ' ' . ($cambio['slug'] ?? '') . ' · ' . ($cambio['accion'] ?? '')); ?></li>

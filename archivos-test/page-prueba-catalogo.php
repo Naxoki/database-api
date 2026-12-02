@@ -32,6 +32,8 @@
  * - «Filtrar por tecnología» (?tecnologia=) se aplica a /marcas (v2.3.0+) y a /bombas y /kits
  *   (v2.12.0+), con el slug nativo y el traducido: marcas con esa tecnología, sus bombas y los
  *   kits con alguna de esas marcas. Cada marca muestra su campo «marca_tecnologia».
+ * - «Ficha de tecnología» pide /tecnologias/{slug} (v2.18.0+; descripción de cada marca, v2.19.0+): muestra la tecnología del filtro
+ *   activo (o la primera de /categorias) con las marcas que el sitio ve.
  * - La ficha de marca muestra los logos (marca_logos) y las portadas (marca_portadas) con su
  *   «tipo» (v2.9.0+) y el color (marca_color, v2.5.0+) antes del JSON. Los logos de tipo
  *   «blanco» se muestran sobre fondo oscuro.
@@ -313,9 +315,44 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
         <?php echo $json($ficha_m); ?>
     <?php endif; ?>
 
-
-
-    
+    <?php /* ------------------------- TECNOLOGÍAS ------------------------- */
+    $tecnologias = (array) ($categorias['marca_tecnologia'] ?? []);
+    $slug_tecnologia = $sel_t ?: ($tecnologias[0]['slug_base'] ?? '');   // la del filtro activo o la primera
+    ?>
+    <h2>Tecnologías (/categorias → marca_tecnologia) — <?php echo count($tecnologias); ?></h2>
+    <p>Al elegir una se activa también el filtro por tecnología de toda la página.</p>
+    <p>
+        <?php foreach ($tecnologias as $tecnologia) : ?>
+            <a href="<?php echo $url(['tecnologia' => $tecnologia['slug_base']]); ?>" style="margin-right:.6rem;<?php echo in_array($slug_tecnologia, [$tecnologia['slug'], $tecnologia['slug_base']], true) ? 'font-weight:bold' : ''; ?>"><?php echo esc_html($tecnologia['titulo'] ?? ''); ?></a>
+        <?php endforeach; ?>
+    </p>
+    <?php if ($slug_tecnologia === '') : ?>
+        <p><em>No hay tecnologías cargadas.</em></p>
+    <?php else : $ficha_t = $pedir('tecnologias/' . $slug_tecnologia); ?>
+        <h3>Ficha de tecnología (/tecnologias/<?php echo esc_html($slug_tecnologia); ?>)</h3>
+        <?php if ($ficha_t === null) : ?>
+            <p><strong>Sin ficha (null):</strong> la tecnología no existe o el catálogo no es v2.18.0 o superior.</p>
+        <?php else : ?>
+            <p><strong><?php echo esc_html($ficha_t['titulo'] ?? ''); ?></strong><br>
+                <?php echo ($ficha_t['descripcion'] ?? null) === null ? '<em>sin descripción (null)</em>' : nl2br(esc_html($ficha_t['descripcion'])); ?></p>
+            <h4>Marcas con esta tecnología (marcas, solo las que el sitio ve)</h4>
+            <?php if (empty($ficha_t['marcas'])) : ?>
+                <p><em>sin marcas ([])</em></p>
+            <?php else : ?>
+                <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.8rem">
+                    <?php foreach ($ficha_t['marcas'] as $marca) : ?>
+                        <a href="<?php echo $url(['marca' => $marca['slug']]); ?>" style="display:block;width:200px;padding:.4rem;border:1px solid #888;text-align:center;font-size:12px;text-decoration:none">
+                            <?php if (!empty($marca['logo'])) : ?><img src="<?php echo esc_url($marca['logo']); ?>" alt="" style="max-width:100%;max-height:50px;display:block;margin:0 auto .2rem">
+                            <?php else : ?><span style="display:block;height:50px;line-height:50px;color:#888">sin logo</span><?php endif; ?>
+                            <strong><?php echo esc_html($marca['titulo'] ?? ''); ?></strong><br>
+                            <?php echo ($marca['descripcion'] ?? null) === null ? '<em>sin descripción (null)</em>' : esc_html($marca['descripcion']); ?>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+            <?php echo $json($ficha_t); ?>
+        <?php endif; ?>
+    <?php endif; ?>
 
 <?php endif; ?>
 </main>

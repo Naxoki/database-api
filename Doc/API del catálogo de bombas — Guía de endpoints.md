@@ -88,6 +88,7 @@ Los listados entregan un resumen de cada elemento; la ficha (`/{slug}`) entrega 
 | `/kits/{slug}` | — | Ficha completa de un kit | Sí |
 | `/marcas` | `tecnologia` | Lista de marcas (resumen + sus bombas) | Sí |
 | `/marcas/{slug}` | — | Ficha completa de una marca | Sí |
+| `/tecnologias/{slug}` | — | Ficha de una tecnología con sus marcas | Sí |
 | `/categorias` | — | Categorías de bomba y de kit, y tecnologías de marca | Sí |
 | `/cambios` | `desde` (obligatorio) | Qué cambió desde una fecha | No |
 
@@ -266,13 +267,42 @@ Ficha completa de una marca. Ejemplo: `/marcas/fta-pump`. Responde 404 si no exi
 | `marca_descripcion_corta` | texto o `null` | Descripción breve |
 | `marca_descripcion_larga` | HTML o `null` | Descripción completa |
 | `marca_enlace_fabricante` | URL o `null` | Sitio del fabricante |
-| `marca_relacion` | lista | `[{slug, titulo, logo}]`: marcas relacionadas que el sitio ve; `logo` es la URL del primer logo o `null` |
+| `marca_relacion` | lista | `[{slug, titulo, logo, descripcion}]`: marcas relacionadas que el sitio ve; `logo` es la URL del primer logo o `null`; `descripcion` es la descripción corta de la marca o `null` |
 | `bomba_categoria` | lista | `[{slug, slug_base, titulo}]` |
 | `marca_tecnologia` | lista | `[{slug, slug_base, titulo, descripcion}]`; `descripcion` es texto o `null` |
 | `bombas` | lista | Resúmenes de las bombas de la marca que el sitio ve |
 | `kits` | lista | Resúmenes de los kits de la marca (sin `kit_bombas`) |
 
 Los logos y portadas vienen en el orden en que se cargaron; el sitio elige cuál usar según su `tipo`.
+
+## GET /tecnologias/{slug}
+
+Ficha de una tecnología con las marcas que la usan. Ejemplo: `/tecnologias/diafragma`. Acepta el slug nativo o el traducido. Responde 404 si la tecnología no existe.
+
+```json
+{
+  "idioma": "es",
+  "slug": "diafragma",
+  "slug_base": "diafragma",
+  "titulo": "Diafragma",
+  "descripcion": "…",
+  "marcas": [
+    { "slug": "marca-x", "titulo": "Marca X", "logo": "https://…/logo.png?v=1796043600", "descripcion": "…" },
+    { "slug": "marca-y", "titulo": "Marca Y", "logo": null, "descripcion": null }
+  ]
+}
+```
+
+| Campo | Tipo | Contenido |
+| --- | --- | --- |
+| `idioma` | texto | Idioma aplicado |
+| `slug` | texto | Slug en el idioma pedido (si no hay traducción, el nativo) |
+| `slug_base` | texto | Slug nativo, fijo entre idiomas |
+| `titulo` | texto | Nombre de la tecnología |
+| `descripcion` | texto o `null` | Descripción |
+| `marcas` | lista | `[{slug, titulo, logo, descripcion}]`: marcas con esa tecnología que el sitio ve, ordenadas por nombre; `[]` si no hay. `logo` es la URL del primer logo o `null`; `descripcion` es la descripción corta de la marca o `null` |
+
+Solo cuenta la tecnología exacta: no incluye las marcas asignadas únicamente a una tecnología hija. Para obtener la lista de tecnologías usa `/categorias`; para recibir las marcas con más datos, `/marcas?tecnologia=`.
 
 ## GET /categorias
 
