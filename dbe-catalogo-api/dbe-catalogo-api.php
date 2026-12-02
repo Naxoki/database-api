@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.15.0
+ * Version: 2.16.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.15.0');
+define('DBE_CAT_VERSION', '2.16.0');
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
 define('DBE_CAT_IDIOMAS', ['es', 'en']);
 // Idioma base: respaldo cuando falta una traducción.
@@ -660,7 +660,12 @@ add_action('rest_api_init', function () {
         $datos['marca_descripcion_larga'] = dbe_cat_texto(dbe_cat_campo('marca_descripcion_larga', $id));
         $datos['marca_enlace_fabricante'] = trim((string) get_field('marca_enlace_fabricante', $id)) ?: null;   // enlace opcional: null si falta
         $datos['marca_color']             = dbe_cat_marca_color($id);
-        $datos['marca_relacion']          = array_map('get_the_title', dbe_cat_solo_marcas_visibles(dbe_cat_ids(get_field('marca_relacion', $id))));
+        // Marcas relacionadas que este sitio puede ver (logo: el primero, o null).
+        $datos['marca_relacion']          = array_map(fn($marca_id) => [
+            'slug'   => dbe_cat_slug($marca_id),
+            'titulo' => get_the_title($marca_id),
+            'logo'   => dbe_cat_marca_logos($marca_id)[0]['imagen'] ?? null,
+        ], dbe_cat_solo_marcas_visibles(dbe_cat_ids(get_field('marca_relacion', $id))));
         $datos['bomba_categoria']         = dbe_cat_terminos($id, 'bomba_categoria');
         $datos['marca_tecnologia']        = dbe_cat_terminos($id, 'marca_tecnologia');
         // Bombas y kits de la marca que este sitio puede ver.

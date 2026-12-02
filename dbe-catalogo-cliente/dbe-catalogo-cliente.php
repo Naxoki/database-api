@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo Cliente
  * Description: Conecta este sitio con el catálogo central de bombas. Usa dbe_catalogo('bombas/f05m') en las plantillas. Un solo archivo: funciona como plugin de WordPress y como include en PHP nativo.
- * Version: 3.0.2
+ * Version: 3.0.3
  * Requires PHP: 7.4
  *
  * USO EN WORDPRESS
@@ -26,7 +26,7 @@
 // Evita cargar el archivo dos veces (por ejemplo plugin activo + require_once).
 if (defined('DBE_CLI_VERSION')) return;
 // Versión de este cliente (debe coincidir con "Version:" de arriba).
-define('DBE_CLI_VERSION', '3.0.2');
+define('DBE_CLI_VERSION', '3.0.3');
 // true si corre dentro de WordPress, false si es PHP nativo.
 define('DBE_CLI_WP', defined('ABSPATH'));
 
@@ -71,6 +71,7 @@ function dbe_cli_firma_valida($body, $firma) {
  *    dbe_cli_copia_vigente()  → copia local no vencida, o false si no hay
  *    dbe_cli_guardar()        → guarda una copia buena (y el respaldo de la última copia buena)
  *    dbe_cli_respaldo()       → última copia buena aunque esté vencida, o null
+ *    dbe_cli_olvidar()        → borra la copia y el respaldo de una ruta que el catálogo ya no entrega
  *    dbe_catalogo_limpiar_cache()→ invalida todas las copias
  * ================================================================== */
 if (DBE_CLI_WP) {
@@ -110,6 +111,12 @@ if (DBE_CLI_WP) {
         $data = get_option('dbe_cli_r_' . md5($ruta), null);
         if ($data !== null) set_transient(dbe_cli_clave($ruta), $data, 5 * MINUTE_IN_SECONDS);
         return $data;
+    }
+
+    // WordPress: borra el transient y la última copia buena de una ruta.
+    function dbe_cli_olvidar($ruta) {
+        delete_transient(dbe_cli_clave($ruta));
+        delete_option('dbe_cli_r_' . md5($ruta));
     }
 
     // WordPress: invalida toda la caché subiendo el número de versión.
@@ -164,12 +171,26 @@ if (DBE_CLI_WP) {
         return is_file($archivo) ? json_decode(file_get_contents($archivo), true) : null;
     }
 
+    // PHP nativo: borra el archivo de una ruta (es la copia y el respaldo a la vez).
+    function dbe_cli_olvidar($ruta) {
+        $archivo = dbe_cli_archivo($ruta);
+        if (is_file($archivo)) @unlink($archivo);
+    }
+
     // PHP nativo: borra todas las copias locales.
     function dbe_catalogo_limpiar_cache() {
         foreach (glob(((string) dbe_cli_conf('cache_dir')) . '/*.json') ?: [] as $archivo) {
             @unlink($archivo);
         }
     }
+}
+
+// true si el catálogo confirma que el contenido no existe o el sitio no puede verlo (404 con el código propio de la API).
+// Un 404 distinto (plugin del catálogo desactivado, URL mal escrita) cuenta como falla y sigue usando el respaldo.
+function dbe_cli_no_existe($code, $body) {
+    if ($code !== 404) return false;
+    $error = json_decode($body, true);
+    return is_array($error) && in_array($error['code'] ?? '', ['no_encontrada', 'no_encontrado'], true);
 }
 
 /* ==================================================================
@@ -179,6 +200,7 @@ if (DBE_CLI_WP) {
  * ================================================================== */
 if (!function_exists('dbe_catalogo')) {
     // Pide una ruta al catálogo con copia local; si el catálogo falla, entrega la última copia buena.
+    // Devuelve null si el contenido no existe o el sitio no puede verlo.
     function dbe_catalogo($ruta, $ttl = DBE_CATALOGO_TTL) {
         $ruta = ltrim($ruta, '/');
 
@@ -199,7 +221,13 @@ if (!function_exists('dbe_catalogo')) {
             return $data;
         }
 
-        // 3. El catálogo no respondió: usar la última copia buena.
+        // 3. El contenido se retiró o las reglas del sitio lo ocultan: borrar la copia para no seguir mostrándolo.
+        if (dbe_cli_no_existe($code, $body)) {
+            dbe_cli_olvidar($ruta);
+            return null;
+        }
+
+        // 4. El catálogo falló o no respondió: usar la última copia buena.
         return dbe_cli_respaldo($ruta);
     }
 }

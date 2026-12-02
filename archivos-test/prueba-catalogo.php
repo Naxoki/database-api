@@ -6,7 +6,7 @@
  *
  * REQUISITOS DE FUNCIONAMIENTO
  * ------------------------------------------------------------------
- * 1. catalogo-cliente.php (dbe-catalogo-cliente/dbe-catalogo-cliente.php, v3.0.2) copiado en
+ * 1. catalogo-cliente.php (dbe-catalogo-cliente/dbe-catalogo-cliente.php, v3.0.3) copiado en
  *    ./catalogo/catalogo-cliente.php respecto a este archivo (o ajustar el require).
  * 2. ./catalogo/catalogo-config.php con la URL y la clave API de la ficha de este sitio
  *    en el catálogo (hay una plantilla en la carpeta "catalogo" junto a este archivo).

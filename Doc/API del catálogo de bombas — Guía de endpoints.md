@@ -266,7 +266,7 @@ Ficha completa de una marca. Ejemplo: `/marcas/fta-pump`. Responde 404 si no exi
 | `marca_descripcion_corta` | texto o `null` | Descripción breve |
 | `marca_descripcion_larga` | HTML o `null` | Descripción completa |
 | `marca_enlace_fabricante` | URL o `null` | Sitio del fabricante |
-| `marca_relacion` | lista de textos | Nombres de las marcas relacionadas que el sitio ve |
+| `marca_relacion` | lista | `[{slug, titulo, logo}]`: marcas relacionadas que el sitio ve; `logo` es la URL del primer logo o `null` |
 | `bomba_categoria`, `marca_tecnologia` | lista | `[{slug, slug_base, titulo}]` |
 | `bombas` | lista | Resúmenes de las bombas de la marca que el sitio ve |
 | `kits` | lista | Resúmenes de los kits de la marca (sin `kit_bombas`) |

@@ -309,7 +309,7 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
         <h4>Kits de la marca (kits)</h4>
         <p><?php echo $ficha_m['kits'] ?? [] ? esc_html(implode(', ', array_column((array) $ficha_m['kits'], 'kit_codigo'))) : '<em>sin kits ([])</em>'; ?></p>
         <h4>Marcas relacionadas (marca_relacion, solo las que el sitio ve)</h4>
-        <p><?php echo $ficha_m['marca_relacion'] ?? [] ? esc_html(implode(', ', (array) $ficha_m['marca_relacion'])) : '<em>sin relacionadas ([])</em>'; ?></p>
+        <p><?php echo $ficha_m['marca_relacion'] ?? [] ? esc_html(implode(', ', array_column((array) $ficha_m['marca_relacion'], 'titulo'))) : '<em>sin relacionadas ([])</em>'; ?></p>
         <?php echo $json($ficha_m); ?>
     <?php endif; ?>
 
