@@ -176,7 +176,7 @@ Trae todos los campos del resumen más:
 | `bomba_nomenclatura` | texto o `null` | Nomenclatura del modelo (no se traduce) |
 | `bomba_botones_extras` | lista | `[{titulo, enlace, id}]`: botones adicionales; solo los que tienen enlace |
 | `bomba_galeria` | lista | `[{imagen, titulo, descripcion, boton}]`; `boton` es `{titulo, enlace}` o `null`. La primera imagen es la foto principal |
-| `bomba_especificaciones` | lista | `[{titulo, items: [{etiqueta, valor}], nota}]`: grupos de especificaciones técnicas |
+| `bomba_especificaciones` | lista | `[{titulo, tipo, items: [{etiqueta, valor}], nota}]`: grupos de especificaciones técnicas. `tipo` (siempre texto) es `especificaciones`, `capacidades`, `construccion`, `dimensiones` u `otros`, para agrupar o separar en pestañas |
 | `bomba_secciones` | lista | `[{titulo, imagenes: [{imagen, titulo, descripcion}]}]`: secciones de imágenes (curvas, despiece, dimensiones…) |
 | `bomba_documentos` | lista | `[{titulo, imagen, archivo}]`: descargables; `imagen` es la portada o `null`; solo los que tienen archivo |
 | `bomba_kits` | lista | Resúmenes de kit (ver `/kits`, sin `kit_bombas`) |

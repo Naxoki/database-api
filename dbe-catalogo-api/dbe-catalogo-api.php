@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.12.0
+ * Version: 2.13.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.12.0');
+define('DBE_CAT_VERSION', '2.13.0');
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
 define('DBE_CAT_IDIOMAS', ['es', 'en']);
 // Idioma base: respaldo cuando falta una traducción.
@@ -418,16 +418,17 @@ function dbe_cat_bomba_completa($id) {
         'boton'       => dbe_cat_boton($foto['bomba_imagen_boton_active'] ?? false, $foto['bomba_galeria_boton'] ?? null, 'bomba_galeria_boton_titulo', 'bomba_galeria_boton_enlace'),
     ], dbe_cat_filas(get_field('bomba_galeria', $id)));
 
-    // Especificaciones: acepta el nombre recomendado o el actual ("grupos")
-    $grupos = get_field('bomba_especificaciones', $id) ?: get_field('grupos', $id);
+    // Especificaciones (repeater "bomba_grupos").
+    $grupos = dbe_cat_filas(get_field('bomba_grupos', $id));
     $datos['bomba_especificaciones'] = array_map(fn($grupo) => [
-        'titulo' => dbe_cat_texto(dbe_cat_fila($grupo, 'variante')),
+        'titulo' => dbe_cat_texto(dbe_cat_fila($grupo, 'bomba_grupos_variante')),
+        'tipo'   => dbe_cat_texto($grupo['bomba_grupos_tipo'] ?? '') ?? 'especificaciones',
         'items'  => array_map(fn($item) => [
             'etiqueta' => dbe_cat_texto(dbe_cat_fila($item, 'etiqueta')),
             'valor'    => dbe_cat_texto(dbe_cat_fila($item, 'valor')),
         ], dbe_cat_filas($grupo['items'] ?? [])),
-        'nota'   => dbe_cat_texto(dbe_cat_fila($grupo, 'nota')),
-    ], dbe_cat_filas($grupos));
+        'nota'   => dbe_cat_texto(dbe_cat_fila($grupo, 'bomba_grupos_nota')),
+    ], $grupos);
 
     // Secciones de imágenes (Curva, Explotado, Repuestos, Dimensiones...)
     $datos['bomba_secciones'] = array_map(fn($seccion) => [
