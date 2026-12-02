@@ -117,11 +117,11 @@
             },
             {
                 "key": "field_sitio_marcas",
-                "label": "Marcas",
-                "name": "sitio_marcas",
+                "label": "Excluir marcas",
+                "name": "sitio_excluir_marcas",
                 "aria-label": "",
                 "type": "relationship",
-                "instructions": "Vacío = todas.",
+                "instructions": "Vacío = se muestran todas. Las marcas elegidas no se muestran, ni sus bombas.",
                 "required": 0,
                 "conditional_logic": 0,
                 "wrapper": {
@@ -173,11 +173,11 @@
             },
             {
                 "key": "field_sitio_excluir",
-                "label": "Excluir bombas",
-                "name": "sitio_excluir",
+                "label": "Incluir bombas",
+                "name": "sitio_incluir_bombas",
                 "aria-label": "",
                 "type": "relationship",
-                "instructions": "Excepciones puntuales.",
+                "instructions": "Vacío = se muestran todas. Si eliges bombas, el sitio solo ve esas (siempre que su marca no esté excluida y su categoría esté permitida).",
                 "required": 0,
                 "conditional_logic": 0,
                 "wrapper": {

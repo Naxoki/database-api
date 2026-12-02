@@ -63,8 +63,8 @@ echo esc_html($bomba['bomba_titulo_corto'] ?? '');
 
 **Visibilidad por sitio.** Cada sitio ve solo lo que permiten las reglas de su ficha; las reglas mandan siempre. Una lista vacía en una regla significa "todas".
 
-- **Bombas:** las que cumplen la regla de marcas, la de categorías y no están en la lista de excluidas.
-- **Marcas:** todas las publicadas que permite la regla de marcas, tengan o no bombas.
+- **Bombas:** las que cumplen las tres reglas a la vez: su marca no está excluida, su categoría está permitida y, si la ficha tiene bombas incluidas, es una de ellas.
+- **Marcas:** todas las publicadas menos las excluidas, tengan o no bombas.
 - **Kits:** todos los publicados, tengan o no bombas.
 - Las bombas que aparecen dentro de una marca o un kit son siempre solo las visibles para el sitio.
 - Lo que el sitio no ve responde 404 en su ficha y no aparece en ningún listado.
@@ -102,7 +102,7 @@ Ejemplo: `/estado?idioma=en`
 ```json
 {
   "sitio": "Sitio ejemplo",
-  "reglas": { "marcas": [], "categorias": ["metalicas"], "excluidas": 2 },
+  "reglas": { "marcas_excluidas": ["Marca X"], "categorias": ["metalicas"], "bombas_incluidas": [] },
   "totales": { "bombas": 41, "kits": 104, "marcas": 9 },
   "idiomas": { "defecto": "es", "permitidos": ["es", "en"], "actual": "en" },
   "sitio_codigo_extra": null,
@@ -114,9 +114,9 @@ Ejemplo: `/estado?idioma=en`
 | Campo | Tipo | Contenido |
 | --- | --- | --- |
 | `sitio` | texto | Nombre de la ficha del sitio |
-| `reglas.marcas` | lista de textos | Nombres de las marcas permitidas; `[]` = todas |
+| `reglas.marcas_excluidas` | lista de textos | Nombres de las marcas que el sitio no ve; `[]` = ve todas |
 | `reglas.categorias` | lista de textos | Slugs de las categorías permitidas; `[]` = todas |
-| `reglas.excluidas` | número | Cantidad de bombas excluidas a mano |
+| `reglas.bombas_incluidas` | lista de textos | Modelos de las únicas bombas que ve el sitio; `[]` = todas |
 | `totales` | objeto | Cantidad de `bombas`, `kits` y `marcas` que ve el sitio |
 | `idiomas` | objeto | `defecto`, `permitidos` y `actual` (el aplicado en esta petición) |
 | `sitio_codigo_extra` | texto o `null` | Código propio del sitio para insertar en sus páginas (scripts, seguimiento) |
