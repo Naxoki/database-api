@@ -63,8 +63,8 @@ echo esc_html($bomba['bomba_titulo_corto'] ?? '');
 
 **Visibilidad por sitio.** Cada sitio ve solo lo que permiten las reglas de su ficha; las reglas mandan siempre. Una lista vacía en una regla significa "todas".
 
-- **Bombas:** las que cumplen las tres reglas a la vez: su marca no está excluida, su categoría está permitida y, si la ficha tiene bombas incluidas, es una de ellas.
-- **Marcas:** todas las publicadas menos las excluidas, tengan o no bombas.
+- **Bombas:** las que cumplen las tres reglas a la vez: su marca y su categoría están permitidas y, si la ficha tiene bombas incluidas, es una de ellas.
+- **Marcas:** todas las publicadas que permite la regla de marcas, tengan o no bombas.
 - **Kits:** todos los publicados, tengan o no bombas.
 - Las bombas que aparecen dentro de una marca o un kit son siempre solo las visibles para el sitio.
 - Lo que el sitio no ve responde 404 en su ficha y no aparece en ningún listado.
@@ -102,7 +102,7 @@ Ejemplo: `/estado?idioma=en`
 ```json
 {
   "sitio": "Sitio ejemplo",
-  "reglas": { "marcas_excluidas": ["Marca X"], "categorias": ["metalicas"], "bombas_incluidas": [] },
+  "reglas": { "marcas_incluidas": ["Marca X"], "categorias": ["metalicas"], "bombas_incluidas": [] },
   "totales": { "bombas": 41, "kits": 104, "marcas": 9 },
   "idiomas": { "defecto": "es", "permitidos": ["es", "en"], "actual": "en" },
   "sitio_codigo_extra": null,
@@ -114,7 +114,7 @@ Ejemplo: `/estado?idioma=en`
 | Campo | Tipo | Contenido |
 | --- | --- | --- |
 | `sitio` | texto | Nombre de la ficha del sitio |
-| `reglas.marcas_excluidas` | lista de textos | Nombres de las marcas que el sitio no ve; `[]` = ve todas |
+| `reglas.marcas_incluidas` | lista de textos | Nombres de las únicas marcas que ve el sitio; `[]` = todas |
 | `reglas.categorias` | lista de textos | Slugs de las categorías permitidas; `[]` = todas |
 | `reglas.bombas_incluidas` | lista de textos | Modelos de las únicas bombas que ve el sitio; `[]` = todas |
 | `totales` | objeto | Cantidad de `bombas`, `kits` y `marcas` que ve el sitio |
@@ -374,4 +374,4 @@ Los errores llegan en JSON con `code`, `message` y `data.status`:
 
 Un filtro con un valor inexistente no es un error: devuelve `[]`.
 
-El cliente oficial, si la API falla o no responde, entrega la última copia buena que tenga guardada.
+El cliente oficial, si la API falla o no responde, entrega la última copia buena que tenga guardada. Si la API responde que el contenido no existe o el sitio no puede verlo (404 `no_encontrada` o `no_encontrado`), borra esa copia y devuelve `null`.

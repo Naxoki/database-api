@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.14.0
+ * Version: 2.15.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.14.0');
+define('DBE_CAT_VERSION', '2.15.0');
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
 define('DBE_CAT_IDIOMAS', ['es', 'en']);
 // Idioma base: respaldo cuando falta una traducción.
@@ -102,9 +102,9 @@ function dbe_cat_query_bombas($sitio_id, array $extra = []) {
         'orderby' => 'title', 'order' => 'ASC', 'meta_query' => [], 'tax_query' => [],
     ];
     // Las tres reglas se suman: la bomba debe cumplirlas todas.
-    // Marcas excluidas (vacío = ninguna): sus bombas no se muestran.
-    if ($marcas_excluidas = dbe_cat_ids(get_field('sitio_excluir_marcas', $sitio_id))) {
-        $args['meta_query'][] = ['key' => 'bomba_marca', 'value' => $marcas_excluidas, 'compare' => 'NOT IN'];
+    // Marcas incluidas (vacío = todas): si hay selección, el sitio solo ve las bombas de esas marcas.
+    if ($marcas_incluidas = dbe_cat_ids(get_field('sitio_marcas', $sitio_id))) {
+        $args['meta_query'][] = ['key' => 'bomba_marca', 'value' => $marcas_incluidas, 'compare' => 'IN'];
     }
     // Categorías permitidas (vacío = todas).
     if ($categorias = dbe_cat_ids(get_field('sitio_categorias', $sitio_id))) {
@@ -146,12 +146,12 @@ function dbe_cat_kits_visibles($sitio_id) {
     return $memo[$sitio_id];
 }
 
-// IDs de las marcas visibles: todas las publicadas menos las excluidas en sitio_excluir_marcas, tengan o no bombas.
+// IDs de las marcas visibles: las publicadas que se eligieron en sitio_marcas (vacío = todas), tengan o no bombas.
 function dbe_cat_marcas_visibles($sitio_id) {
     static $memo = [];
     if (!isset($memo[$sitio_id])) {
-        $marcas_excluidas = dbe_cat_ids(get_field('sitio_excluir_marcas', $sitio_id));
-        $memo[$sitio_id]  = array_values(array_diff(dbe_cat_publicados_ordenados('marca'), $marcas_excluidas));
+        $marcas_incluidas = dbe_cat_ids(get_field('sitio_marcas', $sitio_id));
+        $memo[$sitio_id]  = dbe_cat_publicados_ordenados('marca', $marcas_incluidas);
     }
     return $memo[$sitio_id];
 }
@@ -518,7 +518,7 @@ add_action('rest_api_init', function () {
             'sitio'   => get_the_title($sitio_id),
             // Siempre listas; lista vacía = sin restricción (ve todas).
             'reglas'  => [
-                'marcas_excluidas' => array_map('get_the_title', dbe_cat_ids(get_field('sitio_excluir_marcas', $sitio_id))),
+                'marcas_incluidas' => array_map('get_the_title', dbe_cat_ids(get_field('sitio_marcas', $sitio_id))),
                 'categorias'       => array_map(fn($termino_id) => get_term($termino_id)->slug ?? '', dbe_cat_ids(get_field('sitio_categorias', $sitio_id))),
                 'bombas_incluidas' => array_map('get_the_title', dbe_cat_ids(get_field('sitio_incluir_bombas', $sitio_id))),
             ],
