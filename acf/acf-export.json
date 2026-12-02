@@ -26,7 +26,7 @@
                 "name": "sitio_api_key",
                 "aria-label": "",
                 "type": "text",
-                "instructions": "Se genera automáticamente. Va en el header X-Catalogo-Key y firma los avisos (webhook).",
+                "instructions": "Se genera automáticamente. Va en el header X-DBE-Catalogo-Key y firma los avisos (webhook).",
                 "required": 0,
                 "conditional_logic": 0,
                 "wrapper": {
@@ -48,7 +48,7 @@
                 "name": "sitio_webhook_url",
                 "aria-label": "",
                 "type": "url",
-                "instructions": "Pega la URL aquí que copiaste del Webhook del sitio cliente catálogo",
+                "instructions": "Pega aquí la URL del webhook que muestra el plugin del sitio cliente.",
                 "required": 0,
                 "conditional_logic": 0,
                 "wrapper": {
@@ -95,7 +95,7 @@
                 "name": "sitio_idioma_defecto",
                 "aria-label": "",
                 "type": "radio",
-                "instructions": "Idioma que entrega la API cuando el sitio no indica ?lang=.",
+                "instructions": "Idioma que entrega la API cuando el sitio no indica ?idioma=.",
                 "required": 1,
                 "conditional_logic": 0,
                 "wrapper": {
@@ -203,7 +203,7 @@
             },
             {
                 "key": "field_6b09d0e442371",
-                "label": "Codigo Extra",
+                "label": "Código extra",
                 "name": "sitio_codigo_extra",
                 "aria-label": "",
                 "type": "wysiwyg",
@@ -347,7 +347,7 @@
                 "default_value": "",
                 "maxlength": "",
                 "allow_in_bindings": 1,
-                "placeholder": "Bomba de Diafragma F05 Metálica de ½”\/ 12.7 mm",
+                "placeholder": "F05 Metallic Diaphragm Pump ½”\/ 12.7 mm",
                 "prepend": "",
                 "append": ""
             },
@@ -405,13 +405,13 @@
                 "default_value": "",
                 "maxlength": "",
                 "allow_in_bindings": 1,
-                "placeholder": "F05 Metálica",
+                "placeholder": "F05 Metallic",
                 "prepend": "",
                 "append": ""
             },
             {
                 "key": "field_6b04392d85997",
-                "label": "Descripcion (ES)",
+                "label": "Descripción (ES)",
                 "name": "bomba_descripcion_es",
                 "aria-label": "",
                 "type": "textarea",
@@ -440,7 +440,7 @@
             },
             {
                 "key": "field_6b04397985998",
-                "label": "Descripcion (EN)",
+                "label": "Descripción (EN)",
                 "name": "bomba_descripcion_en",
                 "aria-label": "",
                 "type": "textarea",
@@ -469,7 +469,7 @@
             },
             {
                 "key": "field_6b09e75068bc5",
-                "label": "Descripcion Larga (ES)",
+                "label": "Descripción larga (ES)",
                 "name": "bomba_descripcion_larga_es",
                 "aria-label": "",
                 "type": "textarea",
@@ -498,7 +498,7 @@
             },
             {
                 "key": "field_6b09e73768bc4",
-                "label": "Descripcion Larga (EN)",
+                "label": "Descripción larga (EN)",
                 "name": "bomba_descripcion_larga_en",
                 "aria-label": "",
                 "type": "textarea",
@@ -597,7 +597,7 @@
                 "sub_fields": [
                     {
                         "key": "field_6b09e9965b0f7",
-                        "label": "id botón",
+                        "label": "ID del botón",
                         "name": "bomba_botones_extras_id",
                         "aria-label": "",
                         "type": "text",
@@ -619,7 +619,7 @@
                     },
                     {
                         "key": "field_6b006933f98a9",
-                        "label": "titulo (ES)",
+                        "label": "Título (ES)",
                         "name": "bomba_botones_extras_titulo_es",
                         "aria-label": "",
                         "type": "text",
@@ -649,7 +649,7 @@
                     },
                     {
                         "key": "field_6b006933f98aa",
-                        "label": "titulo (EN)",
+                        "label": "Título (EN)",
                         "name": "bomba_botones_extras_titulo_en",
                         "aria-label": "",
                         "type": "text",
@@ -966,7 +966,7 @@
                         "sub_fields": [
                             {
                                 "key": "field_6af49bfd14cb3",
-                                "label": "Titulo (ES)",
+                                "label": "Título (ES)",
                                 "name": "bomba_galeria_boton_titulo_es",
                                 "aria-label": "",
                                 "type": "text",
@@ -995,7 +995,7 @@
                             },
                             {
                                 "key": "field_6af49bfd14cb3_en",
-                                "label": "Titulo (EN)",
+                                "label": "Título (EN)",
                                 "name": "bomba_galeria_boton_titulo_en",
                                 "aria-label": "",
                                 "type": "text",
@@ -1113,7 +1113,7 @@
                     },
                     {
                         "key": "field_6b0072548b243",
-                        "label": "Titulo (ES)",
+                        "label": "Título (ES)",
                         "name": "bomba_documento_titulo_es",
                         "aria-label": "",
                         "type": "text",
@@ -1237,7 +1237,7 @@
                 "sub_fields": [
                     {
                         "key": "field_bomba_tabs_esp_variante",
-                        "label": "Título detalles (ES)",
+                        "label": "Título del grupo (ES)",
                         "name": "bomba_grupos_variante_es",
                         "aria-label": "",
                         "type": "text",
@@ -1267,7 +1267,7 @@
                     },
                     {
                         "key": "field_bomba_tabs_esp_variante_en",
-                        "label": "Título detalles (EN)",
+                        "label": "Título del grupo (EN)",
                         "name": "bomba_grupos_variante_en",
                         "aria-label": "",
                         "type": "text",
@@ -1313,7 +1313,7 @@
                             "especificaciones": "Especificaciones",
                             "capacidades": "Capacidades",
                             "construccion": "Construcción",
-                            "dimensiones": "Dimensiones & Pesos",
+                            "dimensiones": "Dimensiones y pesos",
                             "otros": "Otros"
                         },
                         "default_value": "especificaciones",
@@ -1626,7 +1626,7 @@
                 "sub_fields": [
                     {
                         "key": "field_6af4e0d7b6a2e",
-                        "label": "título sección (ES)",
+                        "label": "Título de la sección (ES)",
                         "name": "titulo_seccion_es",
                         "aria-label": "",
                         "type": "text",
@@ -1649,14 +1649,14 @@
                         "default_value": "",
                         "maxlength": "",
                         "allow_in_bindings": 0,
-                        "placeholder": "Curva, explotado, etc",
+                        "placeholder": "Curva, explotado, etc.",
                         "prepend": "",
                         "append": "",
                         "parent_repeater": "field_6af4e0a8b6a27"
                     },
                     {
                         "key": "field_6af4e0d7b6a2e_en",
-                        "label": "título sección (EN)",
+                        "label": "Título de la sección (EN)",
                         "name": "titulo_seccion_en",
                         "aria-label": "",
                         "type": "text",
@@ -1679,7 +1679,7 @@
                         "default_value": "",
                         "maxlength": "",
                         "allow_in_bindings": 0,
-                        "placeholder": "Curva, explotado, etc",
+                        "placeholder": "Curva, explotado, etc.",
                         "prepend": "",
                         "append": "",
                         "parent_repeater": "field_6af4e0a8b6a27"
@@ -1795,7 +1795,7 @@
                             },
                             {
                                 "key": "field_bomba_tabs_img_descripcion",
-                                "label": "Descripción (opcional) (ES)",
+                                "label": "Descripción opcional (ES)",
                                 "name": "descripcion_es",
                                 "aria-label": "",
                                 "type": "textarea",
@@ -1824,7 +1824,7 @@
                             },
                             {
                                 "key": "field_bomba_tabs_img_descripcion_en",
-                                "label": "Descripción (opcional) (EN)",
+                                "label": "Descripción opcional (EN)",
                                 "name": "descripcion_en",
                                 "aria-label": "",
                                 "type": "textarea",
@@ -2020,7 +2020,7 @@
         "fields": [
             {
                 "key": "field_kit_categoria_descripcion_es",
-                "label": "Descripción Larga",
+                "label": "Descripción larga",
                 "name": "kit_categoria_descripcion_larga_es",
                 "aria-label": "",
                 "type": "textarea",
@@ -2104,7 +2104,7 @@
             },
             {
                 "key": "field_6b04af6322dde",
-                "label": "Descripción Larga (EN)",
+                "label": "Descripción larga (EN)",
                 "name": "kit_categoria_descripcion_larga_en",
                 "aria-label": "",
                 "type": "textarea",
@@ -2237,7 +2237,7 @@
                 "min": 0,
                 "max": 0,
                 "collapsed": "",
-                "button_label": "Agregar logo",
+                "button_label": "Agregar portada",
                 "rows_per_page": 20,
                 "sub_fields": [
                     {
@@ -2454,7 +2454,7 @@
             },
             {
                 "key": "field_marca_descripcion",
-                "label": "Descripción Larga (ES)",
+                "label": "Descripción larga (ES)",
                 "name": "marca_descripcion_larga_es",
                 "aria-label": "",
                 "type": "wysiwyg",
@@ -2483,7 +2483,7 @@
             },
             {
                 "key": "field_marca_descripcion_en",
-                "label": "Descripción Larga (EN)",
+                "label": "Descripción larga (EN)",
                 "name": "marca_descripcion_larga_en",
                 "aria-label": "",
                 "type": "wysiwyg",
@@ -2687,7 +2687,7 @@
             },
             {
                 "key": "field_6af4953fc68d8",
-                "label": "Kit imagen",
+                "label": "Imagen del kit",
                 "name": "kit_imagen",
                 "aria-label": "",
                 "type": "image",
@@ -2713,7 +2713,7 @@
             },
             {
                 "key": "field_kit_codigo",
-                "label": "Descripcion (ES)",
+                "label": "Descripción (ES)",
                 "name": "kit_descripcion_es",
                 "aria-label": "",
                 "type": "text",
@@ -2742,7 +2742,7 @@
             },
             {
                 "key": "field_kit_codigo_en",
-                "label": "Descripcion (EN)",
+                "label": "Descripción (EN)",
                 "name": "kit_descripcion_en",
                 "aria-label": "",
                 "type": "text",
@@ -2765,7 +2765,7 @@
                 "default_value": "",
                 "maxlength": "",
                 "allow_in_bindings": 1,
-                "placeholder": "Kit de reparación FDA Santopreno",
+                "placeholder": "FDA Santoprene repair kit",
                 "prepend": "",
                 "append": ""
             },
@@ -2816,7 +2816,7 @@
                 "sub_fields": [
                     {
                         "key": "field_6b045938ed38c",
-                        "label": "Titulo (ES)",
+                        "label": "Título (ES)",
                         "name": "kit_adicional_boton_titulo_es",
                         "aria-label": "",
                         "type": "text",
@@ -2845,7 +2845,7 @@
                     },
                     {
                         "key": "field_6b045978ed38d",
-                        "label": "Titulo (EN)",
+                        "label": "Título (EN)",
                         "name": "kit_adicional_boton_titulo_en",
                         "aria-label": "",
                         "type": "text",
@@ -2989,7 +2989,7 @@
                 "name": "kit_bombas",
                 "aria-label": "",
                 "type": "relationship",
-                "instructions": "Este kit se usa en los siguientes modelos",
+                "instructions": "Modelos de bomba en los que se usa este kit.",
                 "required": 0,
                 "conditional_logic": 0,
                 "wrapper": {
@@ -3057,7 +3057,7 @@
             "name": "Categorías de bomba",
             "singular_name": "Categoría de bomba",
             "menu_name": "Categorías de bomba",
-            "all_items": "Todas: Categorías de bomba",
+            "all_items": "Todas las categorías de bomba",
             "edit_item": "Editar categoría de bomba",
             "view_item": "",
             "update_item": "",
@@ -3134,7 +3134,7 @@
             "name": "Categorías de kit",
             "singular_name": "Categoría de kit",
             "menu_name": "Categorías de kit",
-            "all_items": "Todas: Categorías de kit",
+            "all_items": "Todas las categorías de kit",
             "edit_item": "Editar categoría de kit",
             "add_new_item": "Agregar categoría de kit",
             "search_items": "Buscar categorías de kit",
@@ -3271,13 +3271,13 @@
             "name": "Bombas",
             "singular_name": "Bomba",
             "menu_name": "Bombas",
-            "all_items": "Todos: Bombas",
+            "all_items": "Todas las bombas",
             "edit_item": "Editar bomba",
             "view_item": "Ver bomba",
             "view_items": "",
             "add_new_item": "Agregar bomba",
             "add_new": "Agregar",
-            "new_item": "Nuevo\/a bomba",
+            "new_item": "Nueva bomba",
             "parent_item_colon": "",
             "search_items": "Buscar bombas",
             "not_found": "No se encontraron resultados",
@@ -3362,11 +3362,11 @@
             "name": "Kits",
             "singular_name": "Kit",
             "menu_name": "Kits",
-            "all_items": "Todos: Kits",
+            "all_items": "Todos los kits",
             "add_new_item": "Agregar kit",
             "add_new": "Agregar",
             "edit_item": "Editar kit",
-            "new_item": "Nuevo\/a kit",
+            "new_item": "Nuevo kit",
             "view_item": "Ver kit",
             "search_items": "Buscar kits",
             "not_found": "No se encontraron resultados",
@@ -3430,13 +3430,13 @@
             "name": "Marcas",
             "singular_name": "Marca",
             "menu_name": "Marcas",
-            "all_items": "Todos: Marcas",
+            "all_items": "Todas las marcas",
             "edit_item": "Editar marca",
             "view_item": "Ver marca",
             "view_items": "",
             "add_new_item": "Agregar marca",
             "add_new": "Agregar",
-            "new_item": "Nuevo\/a marca",
+            "new_item": "Nueva marca",
             "parent_item_colon": "",
             "search_items": "Buscar marcas",
             "not_found": "No se encontraron resultados",
@@ -3522,11 +3522,11 @@
             "name": "Sitios",
             "singular_name": "Sitio",
             "menu_name": "Sitios",
-            "all_items": "Todos: Sitios",
+            "all_items": "Todos los sitios",
             "add_new_item": "Agregar sitio",
             "add_new": "Agregar",
             "edit_item": "Editar sitio",
-            "new_item": "Nuevo\/a sitio",
+            "new_item": "Nuevo sitio",
             "view_item": "Ver sitio",
             "search_items": "Buscar sitios",
             "not_found": "No se encontraron resultados",
