@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.20.0
+ * Version: 2.21.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.20.0');
+define('DBE_CAT_VERSION', '2.21.0');
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
 define('DBE_CAT_IDIOMAS', ['es', 'en']);
 // Idioma base: respaldo cuando falta una traducción.
@@ -351,7 +351,8 @@ function dbe_cat_url_archivo($valor) {
     return dbe_cat_url_con_version($url);
 }
 
-// Agrega ?v=<fecha de modificación del archivo> a una URL de wp-content/uploads, para que el navegador o un CDN
+// Agrega ?v=<fecha de modificación del archivo, dmYHis en la zona horaria del sitio> a una URL de wp-content/uploads,
+// para que el navegador o un CDN no muestren la copia vieja de un archivo reemplazado (ej. ?v=02122026153045).
 // Si la URL no es de uploads o el archivo no existe en el disco, se devuelve tal cual.
 function dbe_cat_url_con_version($url) {
     static $subidas = null;
@@ -366,7 +367,7 @@ function dbe_cat_url_con_version($url) {
     $archivo = untrailingslashit((string) $subidas['basedir']) . $relativo;
     $fecha   = is_file($archivo) ? filemtime($archivo) : false;
     if (!$fecha) return $url;
-    return $url . (strpos($url, '?') === false ? '?' : '&') . 'v=' . $fecha;
+    return $url . (strpos($url, '?') === false ? '?' : '&') . 'v=' . wp_date('dmYHis', $fecha);
 }
 
 // Foto de la bomba: la primera imagen de la galería.

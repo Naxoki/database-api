@@ -69,7 +69,7 @@ echo esc_html($bomba['bomba_titulo_corto'] ?? '');
 - Las bombas que aparecen dentro de una marca o un kit son siempre solo las visibles para el sitio.
 - Lo que el sitio no ve responde 404 en su ficha y no aparece en ningún listado.
 
-**URL de imágenes y archivos.** Las URL de archivos subidos llevan `?v=<número>`, por ejemplo `…/2026/11/logo-1.png?v=1796043600`. El número cambia solo si cambia el archivo. Usa la URL completa tal cual llega, sin quitar el `?v=`.
+**URL de imágenes y archivos.** Las URL de archivos subidos llevan `?v=<número>`, por ejemplo `…/2026/11/logo-1.png?v=30112026100000`. El número es la fecha de modificación del archivo (día, mes, año, hora, minuto y segundo) y cambia solo si cambia el archivo. Usa la URL completa tal cual llega, sin quitar el `?v=`.
 
 **Identificadores.** Bombas, kits y marcas se piden por su `slug` (modelo de bomba, código de kit, nombre de marca). Las categorías traen `slug` (en el idioma pedido) y `slug_base` (fijo): usa `slug_base` para identificarlas y `slug` para mostrar o armar URL.
 
@@ -145,7 +145,7 @@ Cada elemento de la lista (**resumen de bomba**, la misma forma que aparece dent
   "bomba_titulo": "F05M",
   "bomba_titulo_corto": "F05 Metálica",
   "bomba_titulo_largo": "Bomba de Diafragma F05 Metálica de ½” / 12.7 mm",
-  "bomba_foto": "https://…/f05m.png?v=1796043600",
+  "bomba_foto": "https://…/f05m.png?v=30112026100000",
   "bomba_marca": { "id": 45, "slug": "fta-pump", "marca_titulo": "FTA Pump", "marca_logo": "https://…/logo.png?v=…" },
   "bomba_categoria": [ { "slug": "metalicas", "slug_base": "metalicas", "titulo": "Metálicas" } ],
   "updated_at": "2026-11-30T12:00:00+00:00"
@@ -287,7 +287,7 @@ Ficha de una tecnología con las marcas que la usan. Ejemplo: `/tecnologias/diaf
   "titulo": "Diafragma",
   "descripcion": "…",
   "marcas": [
-    { "slug": "marca-x", "titulo": "Marca X", "logo": "https://…/logo.png?v=1796043600", "descripcion": "…" },
+    { "slug": "marca-x", "titulo": "Marca X", "logo": "https://…/logo.png?v=30112026100000", "descripcion": "…" },
     { "slug": "marca-y", "titulo": "Marca Y", "logo": null, "descripcion": null }
   ]
 }
