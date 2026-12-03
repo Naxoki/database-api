@@ -192,19 +192,19 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
                     <p>Categoría: <?php echo esc_html(implode(', ', array_column((array) ($ficha_idioma['bomba_categoria'] ?? []), 'titulo'))); ?></p>
                     <p>Galería:</p>
                     <ul><?php foreach ((array) ($ficha_idioma['bomba_galeria'] ?? []) as $foto) : ?>
-                        <li><?php echo esc_html(($foto['titulo'] ?? '') . ' — ' . ($foto['descripcion'] ?? '')); ?>
+                        <li><?php echo wp_kses_post(($foto['titulo'] ?? '') . ' — ' . ($foto['descripcion'] ?? '')); ?>
                             <?php if (!empty($foto['boton'])) echo ' [' . esc_html($foto['boton']['titulo']) . ']'; ?></li>
                     <?php endforeach; ?></ul>
                     <p>Especificaciones:</p>
                     <ul><?php foreach ((array) ($ficha_idioma['bomba_especificaciones'] ?? []) as $grupo) : ?>
                         <li><strong><?php echo esc_html($grupo['titulo']); ?></strong>
                             <ul><?php foreach ((array) $grupo['items'] as $item) : ?><li><?php echo esc_html($item['etiqueta'] . ': ' . $item['valor']); ?></li><?php endforeach; ?></ul>
-                            <?php if (!empty($grupo['nota'])) echo '<em>' . esc_html($grupo['nota']) . '</em>'; ?></li>
+                            <?php if (!empty($grupo['nota'])) echo '<em>' . wp_kses_post($grupo['nota']) . '</em>'; ?></li>
                     <?php endforeach; ?></ul>
                     <p>Secciones:</p>
                     <ul><?php foreach ((array) ($ficha_idioma['bomba_secciones'] ?? []) as $seccion) : ?>
                         <li><strong><?php echo esc_html($seccion['titulo']); ?></strong>
-                            <ul><?php foreach ((array) $seccion['imagenes'] as $imagen) : ?><li><?php echo esc_html(($imagen['titulo'] ?? '') . ' — ' . ($imagen['descripcion'] ?? '')); ?></li><?php endforeach; ?></ul></li>
+                            <ul><?php foreach ((array) $seccion['imagenes'] as $imagen) : ?><li><?php echo wp_kses_post(($imagen['titulo'] ?? '') . ' — ' . ($imagen['descripcion'] ?? '')); ?></li><?php endforeach; ?></ul></li>
                     <?php endforeach; ?></ul>
                     <p>Documentos:</p>
                     <ul><?php foreach ((array) ($ficha_idioma['bomba_documentos'] ?? []) as $documento) : ?>
@@ -334,7 +334,7 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
             <p><strong>Sin ficha (null):</strong> la tecnología no existe o el catálogo no es v2.18.0 o superior.</p>
         <?php else : ?>
             <p><strong><?php echo esc_html($ficha_t['titulo'] ?? ''); ?></strong><br>
-                <?php echo ($ficha_t['descripcion'] ?? null) === null ? '<em>sin descripción (null)</em>' : nl2br(esc_html($ficha_t['descripcion'])); ?></p>
+                <?php echo ($ficha_t['descripcion'] ?? null) === null ? '<em>sin descripción (null)</em>' : wp_kses_post($ficha_t['descripcion']); ?></p>
             <h4>Marcas con esta tecnología (marcas, solo las que el sitio ve)</h4>
             <?php if (empty($ficha_t['marcas'])) : ?>
                 <p><em>sin marcas ([])</em></p>
@@ -345,7 +345,7 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
                             <?php if (!empty($marca['logo'])) : ?><img src="<?php echo esc_url($marca['logo']); ?>" alt="" style="max-width:100%;max-height:50px;display:block;margin:0 auto .2rem">
                             <?php else : ?><span style="display:block;height:50px;line-height:50px;color:#888">sin logo</span><?php endif; ?>
                             <strong><?php echo esc_html($marca['titulo'] ?? ''); ?></strong><br>
-                            <?php echo ($marca['descripcion'] ?? null) === null ? '<em>sin descripción (null)</em>' : esc_html($marca['descripcion']); ?>
+                            <?php echo ($marca['descripcion'] ?? null) === null ? '<em>sin descripción (null)</em>' : wp_kses_post($marca['descripcion']); ?>
                         </a>
                     <?php endforeach; ?>
                 </div>

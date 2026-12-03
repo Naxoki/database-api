@@ -69,7 +69,21 @@ echo esc_html($bomba['bomba_titulo_corto'] ?? '');
 - Las bombas que aparecen dentro de una marca o un kit son siempre solo las visibles para el sitio.
 - Lo que el sitio no ve responde 404 en su ficha y no aparece en ningún listado.
 
-**Textos en una sola línea.** Los textos no traen saltos de línea (`\r` ni `\n`): cada salto escrito en WordPress llega como un espacio. `kit_detalles` y `marca_descripcion_larga` traen HTML y conservan sus etiquetas. Solo `sitio_codigo_extra` conserva sus saltos.
+**Saltos de línea y escapado.** Las descripciones y notas traen `<br>` donde hay un salto de línea; nunca `\r` ni `\n`. `kit_detalles` y `marca_descripcion_larga` traen HTML del editor visual. Solo `sitio_codigo_extra` conserva sus saltos. La API no escapa los textos: hazlo al imprimirlos.
+
+```php
+// WordPress: permite <br> y el HTML básico de una entrada; bloquea <script>
+echo wp_kses_post($bomba['bomba_descripcion'] ?? '');
+
+// PHP nativo
+echo str_replace('&lt;br&gt;', '<br>', htmlspecialchars($bomba['bomba_descripcion'] ?? '', ENT_QUOTES, 'UTF-8'));
+
+// En un atributo (alt, meta descripción): el <br> pasa a ser un espacio
+echo esc_attr(str_replace('<br>', ' ', $foto['descripcion'] ?? ''));
+
+// HTML del editor visual (WordPress)
+echo wp_kses_post($kit['kit_detalles'] ?? '');
+```
 
 **URL de imágenes y archivos.** Las URL de archivos subidos llevan `?v=<número>`, por ejemplo `…/2026/11/logo-1.png?v=30112026100000`. El número es la fecha de modificación del archivo (día, mes, año, hora, minuto y segundo) y cambia solo si cambia el archivo. Usa la URL completa tal cual llega, sin quitar el `?v=`.
 

@@ -136,19 +136,19 @@ $estado = $pedir('estado');
                     <p>Categoría: <?php echo $h(implode(', ', array_column((array) ($f['bomba_categoria'] ?? []), 'titulo'))); ?></p>
                     <p>Galería:</p>
                     <ul><?php foreach ((array) ($f['bomba_galeria'] ?? []) as $g) : ?>
-                        <li><?php echo $h(($g['titulo'] ?? '') . ' — ' . ($g['descripcion'] ?? '')); ?>
+                        <li><?php echo str_replace('&lt;br&gt;', '<br>', $h(($g['titulo'] ?? '') . ' — ' . ($g['descripcion'] ?? ''))); ?>
                             <?php if (!empty($g['boton'])) echo ' [' . $h($g['boton']['titulo']) . ']'; ?></li>
                     <?php endforeach; ?></ul>
                     <p>Especificaciones:</p>
                     <ul><?php foreach ((array) ($f['bomba_especificaciones'] ?? []) as $e) : ?>
                         <li><strong><?php echo $h($e['titulo']); ?></strong>
                             <ul><?php foreach ((array) $e['items'] as $it) : ?><li><?php echo $h($it['etiqueta'] . ': ' . $it['valor']); ?></li><?php endforeach; ?></ul>
-                            <?php if (!empty($e['nota'])) echo '<em>' . $h($e['nota']) . '</em>'; ?></li>
+                            <?php if (!empty($e['nota'])) echo '<em>' . str_replace('&lt;br&gt;', '<br>', $h($e['nota'])) . '</em>'; ?></li>
                     <?php endforeach; ?></ul>
                     <p>Secciones:</p>
                     <ul><?php foreach ((array) ($f['bomba_secciones'] ?? []) as $s) : ?>
                         <li><strong><?php echo $h($s['titulo']); ?></strong>
-                            <ul><?php foreach ((array) $s['imagenes'] as $im) : ?><li><?php echo $h(($im['titulo'] ?? '') . ' — ' . ($im['descripcion'] ?? '')); ?></li><?php endforeach; ?></ul></li>
+                            <ul><?php foreach ((array) $s['imagenes'] as $im) : ?><li><?php echo str_replace('&lt;br&gt;', '<br>', $h(($im['titulo'] ?? '') . ' — ' . ($im['descripcion'] ?? ''))); ?></li><?php endforeach; ?></ul></li>
                     <?php endforeach; ?></ul>
                     <p>Documentos:</p>
                     <ul><?php foreach ((array) ($f['bomba_documentos'] ?? []) as $d) : ?>

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.23.0
+ * Version: 2.24.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.23.0');
+define('DBE_CAT_VERSION', '2.24.0');
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
 define('DBE_CAT_IDIOMAS', ['es', 'en']);
 // Idioma base: respaldo cuando falta una traducción.
@@ -224,9 +224,14 @@ function dbe_cat_campo($base, $origen) {
     return $valor;
 }
 
-//Respuestas ahora sin los saltos (\r\n, \n) pasan a ser un espacio.
+// Texto para la respuesta: cada salto de línea (\r\n, \n) pasa a ser un <br>.
 // Devuelve null si está vacío (los textos vacíos nunca salen como "").
 function dbe_cat_texto($valor) {
+    return dbe_cat_vacio($valor) ? null : preg_replace('/[ \t]*(\r\n|\r|\n)[ \t]*/', '<br>', trim((string) $valor));
+}
+
+// Igual, pero para los campos del editor visual: ya traen sus etiquetas (<p>, <li>), así que el salto pasa a ser un espacio.
+function dbe_cat_html($valor) {
     return dbe_cat_vacio($valor) ? null : trim(preg_replace('/[ \t]*[\r\n][ \t\r\n]*/', ' ', (string) $valor));
 }
 
@@ -546,7 +551,7 @@ add_action('rest_api_init', function () {
                 'actual'     => dbe_cat_idioma(),   // el de esta petición (?idioma= o el del sitio)
             ],
             // Código propio del sitio para insertar en sus páginas (sin formato de ACF: sin <p> automáticos); null si está vacío.
-            // No usa dbe_cat_texto(): en una sola línea, un comentario // de JavaScript anularía el resto del código.
+            // No usa dbe_cat_texto(): es código y debe salir intacto, con sus saltos de línea.
             'sitio_codigo_extra' => dbe_cat_vacio($codigo_extra) ? null : (string) $codigo_extra,
             'version' => DBE_CAT_VERSION,
             'hora'    => gmdate('c'),
@@ -626,7 +631,7 @@ add_action('rest_api_init', function () {
         }
         $datos = dbe_cat_kit_resumen($kit->ID);
         $datos['idioma']       = dbe_cat_idioma();
-        $datos['kit_detalles'] = dbe_cat_texto(dbe_cat_campo('kit_detalles', $kit->ID));
+        $datos['kit_detalles'] = dbe_cat_html(dbe_cat_campo('kit_detalles', $kit->ID));
         // Botón adicional opcional: null si está apagado o sin enlace.
         $datos['kit_boton']    = dbe_cat_boton(get_field('kit_boton_active', $kit->ID), get_field('kit_adicional_boton', $kit->ID), 'kit_adicional_boton_titulo', 'kit_adicional_boton_enlace');
         // Solo las marcas y bombas del kit que este sitio puede ver.
@@ -671,7 +676,7 @@ add_action('rest_api_init', function () {
         $datos['marca_portada']           = $datos['marca_portadas'][0]['imagen'] ?? null;      // primera portada (URL)
         $datos['idioma']                  = dbe_cat_idioma();
         $datos['marca_descripcion_corta'] = dbe_cat_texto(dbe_cat_campo('marca_descripcion_corta', $id));
-        $datos['marca_descripcion_larga'] = dbe_cat_texto(dbe_cat_campo('marca_descripcion_larga', $id));
+        $datos['marca_descripcion_larga'] = dbe_cat_html(dbe_cat_campo('marca_descripcion_larga', $id));
         $datos['marca_enlace_fabricante'] = trim((string) get_field('marca_enlace_fabricante', $id)) ?: null;   // enlace opcional: null si falta
         $datos['marca_color']             = dbe_cat_marca_color($id);
         // Marcas relacionadas que este sitio puede ver.

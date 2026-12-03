@@ -17,6 +17,7 @@
  * ------------------------------------------------------------------
  * - Se pide con dbe_catalogo('ruta'): la función agrega la clave, la caché y el respaldo.
  * - Los textos pueden venir null: se imprimen con ?? '' (PHP 8.1+ avisa si se pasa null).
+ * - Los textos largos (descripciones, notas) pueden traer <br>: se imprimen con wp_kses_post($texto ?? '').
  * - Las listas vienen siempre como lista ([] si no hay nada): se recorren con ?? [].
  * - Las URL de imágenes se usan tal cual llegan (con su ?v=).
  * - Nunca llamar a la API desde JavaScript: la clave quedaría a la vista.
@@ -115,7 +116,7 @@ $ficha      = $slug_bomba ? dbe_catalogo($con_idioma('bombas/' . $slug_bomba)) :
     <p>No hay bomba para mostrar.</p>
 <?php else : ?>
     <h3><?php echo esc_html($ficha['bomba_titulo_largo'] ?? $ficha['bomba_titulo'] ?? ''); ?></h3>
-    <p><?php echo esc_html($ficha['bomba_descripcion'] ?? ''); ?></p>
+    <p><?php echo wp_kses_post($ficha['bomba_descripcion'] ?? ''); ?></p>
 
     <h4>Especificaciones</h4>
     <?php foreach ($ficha['bomba_especificaciones'] ?? [] as $grupo) : ?>
@@ -279,7 +280,7 @@ $ficha_tecnologia = $slug_tecnologia ? dbe_catalogo($con_idioma('tecnologias/' .
     <p>No hay tecnología para mostrar.</p>
 <?php else : ?>
     <h3><?php echo esc_html($ficha_tecnologia['titulo'] ?? ''); ?></h3>
-    <p><?php echo nl2br(esc_html($ficha_tecnologia['descripcion'] ?? '')); ?></p>
+    <p><?php echo wp_kses_post($ficha_tecnologia['descripcion'] ?? ''); ?></p>
     <ul>
         <?php foreach ($ficha_tecnologia['marcas'] ?? [] as $marca) : ?>
             <li>
@@ -287,7 +288,7 @@ $ficha_tecnologia = $slug_tecnologia ? dbe_catalogo($con_idioma('tecnologias/' .
                     <img src="<?php echo esc_url($marca['logo']); ?>" alt="" style="max-height:30px;max-width:100px;vertical-align:middle">
                 <?php endif; ?>
                 <a href="<?php echo esc_url(add_query_arg('marca', $marca['slug'])); ?>"><?php echo esc_html($marca['titulo'] ?? ''); ?></a><br>
-                <?php echo esc_html($marca['descripcion'] ?? ''); ?>
+                <?php echo wp_kses_post($marca['descripcion'] ?? ''); ?>
             </li>
         <?php endforeach; ?>
     </ul>
