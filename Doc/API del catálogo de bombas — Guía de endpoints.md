@@ -69,6 +69,8 @@ echo esc_html($bomba['bomba_titulo_corto'] ?? '');
 - Las bombas que aparecen dentro de una marca o un kit son siempre solo las visibles para el sitio.
 - Lo que el sitio no ve responde 404 en su ficha y no aparece en ningún listado.
 
+**Textos en una sola línea.** Los textos no traen saltos de línea (`\r` ni `\n`): cada salto escrito en WordPress llega como un espacio. `kit_detalles` y `marca_descripcion_larga` traen HTML y conservan sus etiquetas. Solo `sitio_codigo_extra` conserva sus saltos.
+
 **URL de imágenes y archivos.** Las URL de archivos subidos llevan `?v=<número>`, por ejemplo `…/2026/11/logo-1.png?v=30112026100000`. El número es la fecha de modificación del archivo (día, mes, año, hora, minuto y segundo) y cambia solo si cambia el archivo. Usa la URL completa tal cual llega, sin quitar el `?v=`.
 
 **Identificadores.** Bombas, kits y marcas se piden por su `slug` (modelo de bomba, código de kit, nombre de marca). Las categorías traen `slug` (en el idioma pedido) y `slug_base` (fijo): usa `slug_base` para identificarlas y `slug` para mostrar o armar URL.

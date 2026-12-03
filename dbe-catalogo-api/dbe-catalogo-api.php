@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.21.0
+ * Version: 2.22.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.21.0');
+define('DBE_CAT_VERSION', '2.22.0');
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
 define('DBE_CAT_IDIOMAS', ['es', 'en']);
 // Idioma base: respaldo cuando falta una traducción.
@@ -224,9 +224,10 @@ function dbe_cat_campo($base, $origen) {
     return $valor;
 }
 
-// Texto para la respuesta: el texto tal cual, o null si está vacío (los textos vacíos nunca salen como "").
+//Respuestas ahora sin los saltos (\r\n, \n) pasan a ser un espacio.
+// Devuelve null si está vacío (los textos vacíos nunca salen como "").
 function dbe_cat_texto($valor) {
-    return dbe_cat_vacio($valor) ? null : (string) $valor;
+    return dbe_cat_vacio($valor) ? null : trim(preg_replace('/[ \t]*[\r\n][ \t\r\n]*/', ' ', (string) $valor));
 }
 
 // Filas de un repeater como lista de arrays. ACF devuelve false si está vacío y (array) false daría [false]: aquí da [].
@@ -525,6 +526,7 @@ add_action('rest_api_init', function () {
     // Diagnóstico: confirma que la clave funciona y qué ve el sitio.
     dbe_cat_ruta('/estado', function () {
         $sitio_id = dbe_cat_sitio();
+        $codigo_extra = get_field('sitio_codigo_extra', $sitio_id, false);
         return [
             'sitio'   => get_the_title($sitio_id),
             // Siempre listas; lista vacía = sin restricción (ve todas).
@@ -544,7 +546,8 @@ add_action('rest_api_init', function () {
                 'actual'     => dbe_cat_idioma(),   // el de esta petición (?idioma= o el del sitio)
             ],
             // Código propio del sitio para insertar en sus páginas (sin formato de ACF: sin <p> automáticos); null si está vacío.
-            'sitio_codigo_extra' => dbe_cat_texto(get_field('sitio_codigo_extra', $sitio_id, false)),
+            // No usa dbe_cat_texto(): en una sola línea, un comentario // de JavaScript anularía el resto del código.
+            'sitio_codigo_extra' => dbe_cat_vacio($codigo_extra) ? null : (string) $codigo_extra,
             'version' => DBE_CAT_VERSION,
             'hora'    => gmdate('c'),
         ];
