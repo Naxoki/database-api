@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.22.0
+ * Version: 2.23.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.22.0');
+define('DBE_CAT_VERSION', '2.23.0');
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
 define('DBE_CAT_IDIOMAS', ['es', 'en']);
 // Idioma base: respaldo cuando falta una traducción.
@@ -451,7 +451,7 @@ function dbe_cat_bomba_completa($id) {
             'titulo'      => dbe_cat_texto(dbe_cat_fila($foto, 'titulo')),
             'descripcion' => dbe_cat_texto(dbe_cat_fila($foto, 'descripcion')),
         ], dbe_cat_filas($seccion['imagenes'] ?? [])),
-    ], dbe_cat_filas(get_field('bomba_tabs_rep', $id)));
+    ], dbe_cat_filas(get_field('bomba_secciones', $id)));
 
     // Documentos descargables (fichas técnicas, manuales...): solo las filas que tienen archivo.
     $datos['bomba_documentos'] = array_values(array_filter(array_map(fn($documento) => [

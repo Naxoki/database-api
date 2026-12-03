@@ -1605,7 +1605,7 @@
             {
                 "key": "field_6af4e0a8b6a27",
                 "label": "Otras secciones",
-                "name": "bomba_tabs_rep",
+                "name": "bomba_secciones",
                 "aria-label": "",
                 "type": "repeater",
                 "instructions": "El orden de las filas es el orden de las pestañas en el sitio.",
