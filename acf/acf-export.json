@@ -1314,7 +1314,7 @@
                             "capacidades": "Capacidades",
                             "construccion": "Construcción",
                             "dimensiones": "Dimensiones y pesos",
-                            "otros": "Otros"
+                            "adicional": "Información Adicional"
                         },
                         "default_value": "especificaciones",
                         "return_format": "value",
@@ -1331,7 +1331,7 @@
                     {
                         "key": "field_bomba_tabs_esp_items",
                         "label": "Detalles",
-                        "name": "items",
+                        "name": "bomba_grupos_items",
                         "aria-label": "",
                         "type": "repeater",
                         "instructions": "",
@@ -1348,12 +1348,11 @@
                         "collapsed": "field_bomba_tabs_esp_etiqueta",
                         "button_label": "Agregar detalle",
                         "rows_per_page": 20,
-                        "parent_repeater": "field_bomba_tabs_esp_grupos",
                         "sub_fields": [
                             {
                                 "key": "field_bomba_tabs_esp_etiqueta",
                                 "label": "Etiqueta (ES)",
-                                "name": "etiqueta_es",
+                                "name": "bomba_grupos_items_etiqueta_es",
                                 "aria-label": "",
                                 "type": "text",
                                 "instructions": "",
@@ -1383,7 +1382,7 @@
                             {
                                 "key": "field_bomba_tabs_esp_etiqueta_en",
                                 "label": "Etiqueta (EN)",
-                                "name": "etiqueta_en",
+                                "name": "bomba_grupos_items_etiqueta_en",
                                 "aria-label": "",
                                 "type": "text",
                                 "instructions": "",
@@ -1413,7 +1412,7 @@
                             {
                                 "key": "field_bomba_tabs_esp_valor",
                                 "label": "Valor (ES)",
-                                "name": "valor_es",
+                                "name": "bomba_grupos_items_valor_es",
                                 "aria-label": "",
                                 "type": "text",
                                 "instructions": "",
@@ -1443,7 +1442,7 @@
                             {
                                 "key": "field_bomba_tabs_esp_valor_en",
                                 "label": "Valor (EN)",
-                                "name": "valor_en",
+                                "name": "bomba_grupos_items_valor_en",
                                 "aria-label": "",
                                 "type": "text",
                                 "instructions": "",
@@ -1469,8 +1468,31 @@
                                 "prepend": "",
                                 "append": "",
                                 "parent_repeater": "field_bomba_tabs_esp_items"
+                            },
+                            {
+                                "key": "field_6b16b5e05911f",
+                                "label": "Destacado",
+                                "name": "bomba_grupos_items_destacado",
+                                "aria-label": "",
+                                "type": "true_false",
+                                "instructions": "",
+                                "required": 0,
+                                "conditional_logic": 0,
+                                "wrapper": {
+                                    "width": "",
+                                    "class": "custom_field_center",
+                                    "id": ""
+                                },
+                                "message": "",
+                                "default_value": 0,
+                                "allow_in_bindings": 0,
+                                "ui": 0,
+                                "ui_on_text": "",
+                                "ui_off_text": "",
+                                "parent_repeater": "field_bomba_tabs_esp_items"
                             }
-                        ]
+                        ],
+                        "parent_repeater": "field_bomba_tabs_esp_grupos"
                     },
                     {
                         "key": "field_bomba_tabs_esp_nota",
@@ -1627,7 +1649,7 @@
                     {
                         "key": "field_6af4e0d7b6a2e",
                         "label": "Título de la sección (ES)",
-                        "name": "titulo_seccion_es",
+                        "name": "bomba_secciones_titulo_es",
                         "aria-label": "",
                         "type": "text",
                         "instructions": "",
@@ -1657,7 +1679,7 @@
                     {
                         "key": "field_6af4e0d7b6a2e_en",
                         "label": "Título de la sección (EN)",
-                        "name": "titulo_seccion_en",
+                        "name": "bomba_secciones_titulo_en",
                         "aria-label": "",
                         "type": "text",
                         "instructions": "",
@@ -1687,7 +1709,7 @@
                     {
                         "key": "field_bomba_tabs_img_imagenes",
                         "label": "Imágenes",
-                        "name": "imagenes",
+                        "name": "bomba_secciones_imagenes",
                         "aria-label": "",
                         "type": "repeater",
                         "instructions": "",
@@ -1704,12 +1726,11 @@
                         "collapsed": "field_bomba_tabs_img_img_titulo",
                         "button_label": "Agregar imagen",
                         "rows_per_page": 20,
-                        "parent_repeater": "field_6af4e0a8b6a27",
                         "sub_fields": [
                             {
                                 "key": "field_bomba_tabs_img_imagen",
                                 "label": "Imagen",
-                                "name": "imagen",
+                                "name": "bomba_secciones_imagenes_foto",
                                 "aria-label": "",
                                 "type": "image",
                                 "instructions": "",
@@ -1736,7 +1757,7 @@
                             {
                                 "key": "field_bomba_tabs_img_img_titulo",
                                 "label": "Título (ES)",
-                                "name": "titulo_es",
+                                "name": "bomba_secciones_imagenes_titulo_es",
                                 "aria-label": "",
                                 "type": "text",
                                 "instructions": "",
@@ -1766,7 +1787,7 @@
                             {
                                 "key": "field_bomba_tabs_img_img_titulo_en",
                                 "label": "Título (EN)",
-                                "name": "titulo_en",
+                                "name": "bomba_secciones_imagenes_titulo_en",
                                 "aria-label": "",
                                 "type": "text",
                                 "instructions": "",
@@ -1796,7 +1817,7 @@
                             {
                                 "key": "field_bomba_tabs_img_descripcion",
                                 "label": "Descripción opcional (ES)",
-                                "name": "descripcion_es",
+                                "name": "bomba_secciones_imagenes_descripcion_es",
                                 "aria-label": "",
                                 "type": "textarea",
                                 "instructions": "",
@@ -1817,6 +1838,7 @@
                                 },
                                 "default_value": "",
                                 "maxlength": "",
+                                "allow_in_bindings": 1,
                                 "rows": 3,
                                 "placeholder": "",
                                 "new_lines": "",
@@ -1825,7 +1847,7 @@
                             {
                                 "key": "field_bomba_tabs_img_descripcion_en",
                                 "label": "Descripción opcional (EN)",
-                                "name": "descripcion_en",
+                                "name": "bomba_secciones_imagenes_descripcion_en",
                                 "aria-label": "",
                                 "type": "textarea",
                                 "instructions": "",
@@ -1846,12 +1868,14 @@
                                 },
                                 "default_value": "",
                                 "maxlength": "",
+                                "allow_in_bindings": 1,
                                 "rows": 3,
                                 "placeholder": "",
                                 "new_lines": "",
                                 "parent_repeater": "field_bomba_tabs_img_imagenes"
                             }
-                        ]
+                        ],
+                        "parent_repeater": "field_6af4e0a8b6a27"
                     }
                 ]
             }
@@ -3321,9 +3345,9 @@
             "type": "dashicons",
             "value": "dashicons-performance"
         },
-        "rename_capabilities": false,
-        "singular_capability_name": "post",
-        "plural_capability_name": "posts",
+        "rename_capabilities": true,
+        "singular_capability_name": "bomba",
+        "plural_capability_name": "bombas",
         "supports": [
             "title",
             "revisions"
@@ -3344,8 +3368,7 @@
         "can_export": true,
         "delete_with_user": false,
         "register_meta_box_cb": "",
-        "enter_title_here": "Modelo de Bomba",
-        "allow_ai_access": false
+        "enter_title_here": "Modelo de Bomba"
     },
     {
         "key": "post_type_kit",
@@ -3363,14 +3386,35 @@
             "singular_name": "Kit",
             "menu_name": "Kits",
             "all_items": "Todos los kits",
+            "edit_item": "Editar kit",
+            "view_item": "Ver kit",
+            "view_items": "",
             "add_new_item": "Agregar kit",
             "add_new": "Agregar",
-            "edit_item": "Editar kit",
             "new_item": "Nuevo kit",
-            "view_item": "Ver kit",
+            "parent_item_colon": "",
             "search_items": "Buscar kits",
             "not_found": "No se encontraron resultados",
-            "not_found_in_trash": "No hay resultados en la papelera"
+            "not_found_in_trash": "No hay resultados en la papelera",
+            "archives": "",
+            "attributes": "",
+            "featured_image": "",
+            "set_featured_image": "",
+            "remove_featured_image": "",
+            "use_featured_image": "",
+            "insert_into_item": "",
+            "uploaded_to_this_item": "",
+            "filter_items_list": "",
+            "filter_by_date": "",
+            "items_list_navigation": "",
+            "items_list": "",
+            "item_published": "",
+            "item_published_privately": "",
+            "item_reverted_to_draft": "",
+            "item_scheduled": "",
+            "item_updated": "",
+            "item_link": "",
+            "item_link_description": ""
         },
         "description": "",
         "public": true,
@@ -3387,10 +3431,13 @@
         "rest_namespace": "wp\/v2",
         "rest_controller_class": "WP_REST_Posts_Controller",
         "menu_position": "",
-        "menu_icon": "dashicons-admin-tools",
-        "rename_capabilities": false,
-        "singular_capability_name": "post",
-        "plural_capability_name": "posts",
+        "menu_icon": {
+            "type": "dashicons",
+            "value": "dashicons-admin-tools"
+        },
+        "rename_capabilities": true,
+        "singular_capability_name": "kit",
+        "plural_capability_name": "kits",
         "supports": [
             "title",
             "revisions"
@@ -3411,9 +3458,7 @@
         "can_export": true,
         "delete_with_user": false,
         "register_meta_box_cb": "",
-        "enter_title_here": "Código del kit (ej. 476-194-351)",
-        "allow_ai_access": false,
-        "modified": 1794405452
+        "enter_title_here": "Código del kit (ej. 476-194-351)"
     },
     {
         "key": "post_type_marca",
@@ -3480,9 +3525,9 @@
             "type": "dashicons",
             "value": "dashicons-awards"
         },
-        "rename_capabilities": false,
-        "singular_capability_name": "post",
-        "plural_capability_name": "posts",
+        "rename_capabilities": true,
+        "singular_capability_name": "marca",
+        "plural_capability_name": "marcas",
         "supports": [
             "title",
             "revisions"
@@ -3504,8 +3549,7 @@
         "can_export": true,
         "delete_with_user": false,
         "register_meta_box_cb": "",
-        "enter_title_here": "Nombre de la marca",
-        "allow_ai_access": false
+        "enter_title_here": "Nombre de la marca"
     },
     {
         "key": "post_type_sitio",
@@ -3523,14 +3567,35 @@
             "singular_name": "Sitio",
             "menu_name": "Sitios",
             "all_items": "Todos los sitios",
+            "edit_item": "Editar sitio",
+            "view_item": "Ver sitio",
+            "view_items": "",
             "add_new_item": "Agregar sitio",
             "add_new": "Agregar",
-            "edit_item": "Editar sitio",
             "new_item": "Nuevo sitio",
-            "view_item": "Ver sitio",
+            "parent_item_colon": "",
             "search_items": "Buscar sitios",
             "not_found": "No se encontraron resultados",
-            "not_found_in_trash": "No hay resultados en la papelera"
+            "not_found_in_trash": "No hay resultados en la papelera",
+            "archives": "",
+            "attributes": "",
+            "featured_image": "",
+            "set_featured_image": "",
+            "remove_featured_image": "",
+            "use_featured_image": "",
+            "insert_into_item": "",
+            "uploaded_to_this_item": "",
+            "filter_items_list": "",
+            "filter_by_date": "",
+            "items_list_navigation": "",
+            "items_list": "",
+            "item_published": "",
+            "item_published_privately": "",
+            "item_reverted_to_draft": "",
+            "item_scheduled": "",
+            "item_updated": "",
+            "item_link": "",
+            "item_link_description": ""
         },
         "description": "",
         "public": false,
@@ -3547,15 +3612,18 @@
         "rest_namespace": "wp\/v2",
         "rest_controller_class": "WP_REST_Posts_Controller",
         "menu_position": "",
-        "menu_icon": "dashicons-admin-site-alt3",
-        "rename_capabilities": false,
-        "singular_capability_name": "post",
-        "plural_capability_name": "posts",
+        "menu_icon": {
+            "type": "dashicons",
+            "value": "dashicons-admin-site-alt3"
+        },
+        "rename_capabilities": true,
+        "singular_capability_name": "sitio",
+        "plural_capability_name": "sitios",
         "supports": [
             "title",
             "revisions"
         ],
-        "taxonomies": [],
+        "taxonomies": "",
         "has_archive": false,
         "has_archive_slug": "",
         "rewrite": {
@@ -3564,13 +3632,11 @@
             "feeds": "0",
             "pages": "1"
         },
-        "query_var": "none",
+        "query_var": "post_type_key",
         "query_var_name": "",
         "can_export": true,
         "delete_with_user": false,
         "register_meta_box_cb": "",
-        "enter_title_here": "Nombre del sitio (ej. EPPA)",
-        "allow_ai_access": false,
-        "modified": 1794405452
+        "enter_title_here": "Nombre del sitio (ej. EPPA)"
     }
 ]
