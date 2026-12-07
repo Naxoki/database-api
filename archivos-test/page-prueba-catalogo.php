@@ -196,15 +196,15 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
                             <?php if (!empty($foto['boton'])) echo ' [' . esc_html($foto['boton']['titulo']) . ']'; ?></li>
                     <?php endforeach; ?></ul>
                     <p>Especificaciones:</p>
-                    <ul><?php foreach ((array) ($ficha_idioma['bomba_especificaciones'] ?? []) as $grupo) : ?>
-                        <li><strong><?php echo esc_html($grupo['titulo']); ?></strong>
-                            <ul><?php foreach ((array) $grupo['items'] as $item) : ?><li><?php echo esc_html($item['etiqueta'] . ': ' . $item['valor']); ?></li><?php endforeach; ?></ul>
+                    <ul><?php foreach ((array) ($ficha_idioma['bomba_grupos'] ?? []) as $grupo) : ?>
+                        <li><strong><?php echo esc_html($grupo['variante'] ?? ''); ?></strong> (<?php echo esc_html($grupo['tipo']); ?>)
+                            <ul><?php foreach ((array) $grupo['items'] as $item) : ?><li><?php echo esc_html(($item['etiqueta'] ?? '') . ': ' . ($item['valor'] ?? '')) . ($item['destacado'] ? ' ★' : ''); ?></li><?php endforeach; ?></ul>
                             <?php if (!empty($grupo['nota'])) echo '<em>' . wp_kses_post($grupo['nota']) . '</em>'; ?></li>
                     <?php endforeach; ?></ul>
                     <p>Secciones:</p>
                     <ul><?php foreach ((array) ($ficha_idioma['bomba_secciones'] ?? []) as $seccion) : ?>
-                        <li><strong><?php echo esc_html($seccion['titulo']); ?></strong>
-                            <ul><?php foreach ((array) $seccion['imagenes'] as $imagen) : ?><li><?php echo wp_kses_post(($imagen['titulo'] ?? '') . ' — ' . ($imagen['descripcion'] ?? '')); ?></li><?php endforeach; ?></ul></li>
+                        <li><strong><?php echo esc_html($seccion['titulo'] ?? ''); ?></strong>
+                            <ul><?php foreach ((array) $seccion['imagenes'] as $imagen) : ?><li><?php if ($imagen['foto']) echo '<img src="' . esc_url($imagen['foto']) . '" alt="" style="max-height:60px;vertical-align:middle"> '; echo wp_kses_post(($imagen['titulo'] ?? '') . ' — ' . ($imagen['descripcion'] ?? '')); ?></li><?php endforeach; ?></ul></li>
                     <?php endforeach; ?></ul>
                     <p>Documentos:</p>
                     <ul><?php foreach ((array) ($ficha_idioma['bomba_documentos'] ?? []) as $documento) : ?>

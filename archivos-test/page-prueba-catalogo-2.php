@@ -119,11 +119,11 @@ $ficha      = $slug_bomba ? dbe_catalogo($con_idioma('bombas/' . $slug_bomba)) :
     <p><?php echo wp_kses_post($ficha['bomba_descripcion'] ?? ''); ?></p>
 
     <h4>Especificaciones</h4>
-    <?php foreach ($ficha['bomba_especificaciones'] ?? [] as $grupo) : ?>
+    <?php foreach ($ficha['bomba_grupos'] ?? [] as $grupo) : ?>
         <table border="1" cellpadding="4" style="border-collapse:collapse;margin-bottom:.8rem">
-            <caption style="text-align:left"><strong><?php echo esc_html($grupo['titulo'] ?? ''); ?></strong></caption>
+            <caption style="text-align:left"><strong><?php echo esc_html($grupo['variante'] ?? ''); ?></strong> <small>(<?php echo esc_html($grupo['tipo']); ?>)</small></caption>
             <?php foreach ($grupo['items'] ?? [] as $item) : ?>
-                <tr><th style="text-align:left"><?php echo esc_html($item['etiqueta'] ?? ''); ?></th><td><?php echo esc_html($item['valor'] ?? ''); ?></td></tr>
+                <tr<?php echo $item['destacado'] ? ' style="background:#fff3c4"' : ''; ?>><th style="text-align:left"><?php echo esc_html($item['etiqueta'] ?? ''); ?></th><td><?php echo esc_html($item['valor'] ?? ''); ?></td></tr>
             <?php endforeach; ?>
         </table>
     <?php endforeach; ?>
