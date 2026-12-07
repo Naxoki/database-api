@@ -1,6 +1,6 @@
 # API del catálogo de bombas — Guía de endpoints
 
-La API entrega el catálogo central de bombas, marcas y kits a cada sitio cliente, en JSON y solo lectura, autenticada con la Clave API del sitio. Esta guía describe cada endpoint de dbe-catalogo-api v2.12.0 para quien implemente un sitio consumidor.
+La API entrega el catálogo central de bombas, marcas y kits a cada sitio cliente, en JSON y solo lectura, autenticada con la Clave API del sitio. Esta guía describe cada endpoint de dbe-catalogo-api v2.25.0 para quien implemente un sitio consumidor.
 
 ## Inicio rápido
 
@@ -193,8 +193,8 @@ Trae todos los campos del resumen más:
 | `bomba_nomenclatura` | texto o `null` | Nomenclatura del modelo (no se traduce) |
 | `bomba_botones_extras` | lista | `[{titulo, enlace, id}]`: botones adicionales; solo los que tienen enlace |
 | `bomba_galeria` | lista | `[{imagen, titulo, descripcion, boton}]`; `boton` es `{titulo, enlace}` o `null`. La primera imagen es la foto principal |
-| `bomba_especificaciones` | lista | `[{titulo, tipo, items: [{etiqueta, valor}], nota}]`: grupos de especificaciones técnicas. `tipo` (siempre texto) es `especificaciones`, `capacidades`, `construccion`, `dimensiones` u `otros`, para agrupar o separar en pestañas |
-| `bomba_secciones` | lista | `[{titulo, imagenes: [{imagen, titulo, descripcion}]}]`: secciones de imágenes (curvas, despiece, dimensiones…) |
+| `bomba_grupos` | lista | `[{variante, tipo, items: [{etiqueta, valor, destacado}], nota}]`: grupos de especificaciones técnicas. `variante` es el título del grupo. `tipo` (siempre texto) es un identificador: `especificaciones`, `capacidades`, `construccion`, `dimensiones` o `adicional`, para agrupar o separar en pestañas. `destacado` (siempre booleano) marca los ítems que conviene resaltar |
+| `bomba_secciones` | lista | `[{titulo, imagenes: [{foto, titulo, descripcion}]}]`: secciones de imágenes (curvas, despiece, dimensiones…). `foto` es una URL o `null` |
 | `bomba_documentos` | lista | `[{titulo, imagen, archivo}]`: descargables; `imagen` es la portada o `null`; solo los que tienen archivo |
 | `bomba_kits` | lista | Resúmenes de kit (ver `/kits`, sin `kit_bombas`) |
 | `bomba_equivalentes` | lista | `[{slug, bomba_titulo}]`: bombas equivalentes |
