@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.24.0
+ * Version: 2.25.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.24.0');
+define('DBE_CAT_VERSION', '2.25.0');
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
 define('DBE_CAT_IDIOMAS', ['es', 'en']);
 // Idioma base: respaldo cuando falta una traducción.
@@ -436,26 +436,27 @@ function dbe_cat_bomba_completa($id) {
         'boton'       => dbe_cat_boton($foto['bomba_imagen_boton_active'] ?? false, $foto['bomba_galeria_boton'] ?? null, 'bomba_galeria_boton_titulo', 'bomba_galeria_boton_enlace'),
     ], dbe_cat_filas(get_field('bomba_galeria', $id)));
 
-    // Especificaciones (repeater "bomba_grupos").
-    $grupos = dbe_cat_filas(get_field('bomba_grupos', $id));
-    $datos['bomba_especificaciones'] = array_map(fn($grupo) => [
-        'titulo' => dbe_cat_texto(dbe_cat_fila($grupo, 'bomba_grupos_variante')),
-        'tipo'   => dbe_cat_texto($grupo['bomba_grupos_tipo'] ?? '') ?? 'especificaciones',
-        'items'  => array_map(fn($item) => [
-            'etiqueta' => dbe_cat_texto(dbe_cat_fila($item, 'etiqueta')),
-            'valor'    => dbe_cat_texto(dbe_cat_fila($item, 'valor')),
-        ], dbe_cat_filas($grupo['items'] ?? [])),
-        'nota'   => dbe_cat_texto(dbe_cat_fila($grupo, 'bomba_grupos_nota')),
-    ], $grupos);
+    // Especificaciones (repeater "bomba_grupos"). Cada clave es el nombre ACF sin el prefijo del padre.
+    // "tipo" es solo un identificador (especificaciones, capacidades, construccion, dimensiones, adicional).
+    $datos['bomba_grupos'] = array_map(fn($grupo) => [
+        'variante' => dbe_cat_texto(dbe_cat_fila($grupo, 'bomba_grupos_variante')),
+        'tipo'     => dbe_cat_texto($grupo['bomba_grupos_tipo'] ?? '') ?? 'especificaciones',
+        'items'    => array_map(fn($item) => [
+            'etiqueta'  => dbe_cat_texto(dbe_cat_fila($item, 'bomba_grupos_items_etiqueta')),
+            'valor'     => dbe_cat_texto(dbe_cat_fila($item, 'bomba_grupos_items_valor')),
+            'destacado' => !empty($item['bomba_grupos_items_destacado']),
+        ], dbe_cat_filas($grupo['bomba_grupos_items'] ?? [])),
+        'nota'     => dbe_cat_texto(dbe_cat_fila($grupo, 'bomba_grupos_nota')),
+    ], dbe_cat_filas(get_field('bomba_grupos', $id)));
 
     // Secciones de imágenes (Curva, Explotado, Repuestos, Dimensiones...)
     $datos['bomba_secciones'] = array_map(fn($seccion) => [
-        'titulo'   => dbe_cat_texto(dbe_cat_fila($seccion, 'titulo_seccion')),
-        'imagenes' => array_map(fn($foto) => [
-            'imagen'      => dbe_cat_url_archivo($foto['imagen'] ?? '') ?: null,
-            'titulo'      => dbe_cat_texto(dbe_cat_fila($foto, 'titulo')),
-            'descripcion' => dbe_cat_texto(dbe_cat_fila($foto, 'descripcion')),
-        ], dbe_cat_filas($seccion['imagenes'] ?? [])),
+        'titulo'   => dbe_cat_texto(dbe_cat_fila($seccion, 'bomba_secciones_titulo')),
+        'imagenes' => array_map(fn($imagen) => [
+            'foto'        => dbe_cat_url_archivo($imagen['bomba_secciones_imagenes_foto'] ?? '') ?: null,
+            'titulo'      => dbe_cat_texto(dbe_cat_fila($imagen, 'bomba_secciones_imagenes_titulo')),
+            'descripcion' => dbe_cat_texto(dbe_cat_fila($imagen, 'bomba_secciones_imagenes_descripcion')),
+        ], dbe_cat_filas($seccion['bomba_secciones_imagenes'] ?? [])),
     ], dbe_cat_filas(get_field('bomba_secciones', $id)));
 
     // Documentos descargables (fichas técnicas, manuales...): solo las filas que tienen archivo.
