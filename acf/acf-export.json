@@ -206,7 +206,7 @@
                 "label": "Código extra",
                 "name": "sitio_codigo_extra",
                 "aria-label": "",
-                "type": "wysiwyg",
+                "type": "textarea",
                 "instructions": "",
                 "required": 0,
                 "conditional_logic": 0,
@@ -216,11 +216,11 @@
                     "id": ""
                 },
                 "default_value": "",
+                "maxlength": "",
                 "allow_in_bindings": 0,
-                "tabs": "all",
-                "toolbar": "full",
-                "media_upload": 1,
-                "delay": 0
+                "rows": 8,
+                "placeholder": "",
+                "new_lines": ""
             }
         ],
         "location": [
@@ -1348,6 +1348,7 @@
                         "collapsed": "field_bomba_tabs_esp_etiqueta",
                         "button_label": "Agregar detalle",
                         "rows_per_page": 20,
+                        "parent_repeater": "field_bomba_tabs_esp_grupos",
                         "sub_fields": [
                             {
                                 "key": "field_bomba_tabs_esp_etiqueta",
@@ -1491,8 +1492,7 @@
                                 "ui_off_text": "",
                                 "parent_repeater": "field_bomba_tabs_esp_items"
                             }
-                        ],
-                        "parent_repeater": "field_bomba_tabs_esp_grupos"
+                        ]
                     },
                     {
                         "key": "field_bomba_tabs_esp_nota",
@@ -1726,6 +1726,7 @@
                         "collapsed": "field_bomba_tabs_img_img_titulo",
                         "button_label": "Agregar imagen",
                         "rows_per_page": 20,
+                        "parent_repeater": "field_6af4e0a8b6a27",
                         "sub_fields": [
                             {
                                 "key": "field_bomba_tabs_img_imagen",
@@ -1874,8 +1875,7 @@
                                 "new_lines": "",
                                 "parent_repeater": "field_bomba_tabs_img_imagenes"
                             }
-                        ],
-                        "parent_repeater": "field_6af4e0a8b6a27"
+                        ]
                     }
                 ]
             }

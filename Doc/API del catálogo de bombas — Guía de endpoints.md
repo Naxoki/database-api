@@ -136,7 +136,7 @@ Ejemplo: `/estado?idioma=en`
 | `reglas.bombas_incluidas` | lista de textos | Modelos de las únicas bombas que ve el sitio; `[]` = todas |
 | `totales` | objeto | Cantidad de `bombas`, `kits` y `marcas` que ve el sitio |
 | `idiomas` | objeto | `defecto`, `permitidos` y `actual` (el aplicado en esta petición) |
-| `sitio_codigo_extra` | texto o `null` | Código propio del sitio para insertar en sus páginas (scripts, seguimiento) |
+| `sitio_codigo_extra` | texto o `null` | Código propio del sitio para insertar en sus páginas (HTML, JavaScript, CSS). Sale tal cual se guardó, con sus saltos de línea y sin `<br>`: imprímelo sin escapar (`echo $estado['sitio_codigo_extra'] ?? '';`). El PHP que contenga no se ejecuta |
 | `version` | texto | Versión de la API |
 | `hora` | texto | Fecha y hora del servidor, ISO 8601 en UTC |
 
