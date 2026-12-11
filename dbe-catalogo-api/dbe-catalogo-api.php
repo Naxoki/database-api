@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.25.0
+ * Version: 2.26.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.25.0');
+define('DBE_CAT_VERSION', '2.26.0');
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
 define('DBE_CAT_IDIOMAS', ['es', 'en']);
 // Idioma base: respaldo cuando falta una traducción.
@@ -1002,4 +1002,61 @@ add_action('admin_post_dbe_catalogo_probar_webhook', function () {
     dbe_cat_aviso_admin(strpos($resultado, 'HTTP 2') === 0 ? 'success' : 'error', 'Aviso de prueba: ' . $resultado);
     wp_safe_redirect(get_edit_post_link($id, 'url'));
     exit;
+});
+
+/* ==================================================================
+ * 11. CÓDIGO EXTRA DEL SITIO: viaja codificado desde el panel
+ * ================================================================== */
+define('DBE_CAT_CAMPO_CODIGO_EXTRA', 'field_6b09d0e442371');   // clave ACF de sitio_codigo_extra
+define('DBE_CAT_PREFIJO_CODIFICADO', 'b64:');
+
+// Decodifica el valor y solo deja cambiarlo a quien puede escribir HTML sin filtrar (por defecto, el
+// administrador): este código se inserta en las páginas de los sitios.
+add_filter('acf/update_value/key=' . DBE_CAT_CAMPO_CODIGO_EXTRA, function ($valor, $post_id) {
+    $valor    = (string) $valor;
+    $anterior = (string) get_post_meta($post_id, 'sitio_codigo_extra', true);
+    if (strpos($valor, DBE_CAT_PREFIJO_CODIFICADO) === 0) {
+        $decodificado = base64_decode(substr($valor, strlen(DBE_CAT_PREFIJO_CODIFICADO)), true);
+        if ($decodificado === false) {
+            dbe_cat_aviso_admin('error', 'El código extra llegó dañado y no se guardó; se mantuvo el anterior.');
+            return $anterior;
+        }
+        $valor = $decodificado;
+    }
+    if ($valor !== $anterior && !current_user_can('unfiltered_html')) {
+        dbe_cat_aviso_admin('error', 'No tienes permiso para cambiar el código extra (requiere «unfiltered_html»); se mantuvo el anterior.');
+        return $anterior;
+    }
+    return $valor;
+}, 10, 2);
+
+// En la ficha de Sitio: el textarea queda sin "name" (solo para escribir) y un campo oculto con ese
+// "name" lleva el texto en base64. Así viaja codificado en todo envío: guardar, validación de ACF y autoguardado.
+// Si el navegador no tiene TextEncoder, no se toca nada y el campo viaja como texto normal.
+add_action('admin_footer', function () {
+    $pantalla = get_current_screen();
+    if (!$pantalla || $pantalla->base !== 'post' || $pantalla->post_type !== 'sitio') return;
+    ?>
+<script>
+(function () {
+    var nombre = 'acf[<?php echo esc_js(DBE_CAT_CAMPO_CODIGO_EXTRA); ?>]';
+    var prefijo = '<?php echo esc_js(DBE_CAT_PREFIJO_CODIFICADO); ?>';
+    var area = document.querySelector('textarea[name="' + nombre + '"]');
+    if (!area || !window.TextEncoder) return;
+    var oculto = document.createElement('input');
+    oculto.type = 'hidden';
+    oculto.name = nombre;
+    area.removeAttribute('name');
+    area.parentNode.insertBefore(oculto, area);
+    function codificar() {
+        var bytes = new TextEncoder().encode(area.value), binario = '';
+        for (var indice = 0; indice < bytes.length; indice++) binario += String.fromCharCode(bytes[indice]);
+        oculto.value = area.value === '' ? '' : prefijo + btoa(binario);
+    }
+    area.addEventListener('input', codificar);
+    area.addEventListener('change', codificar);
+    codificar();
+})();
+</script>
+    <?php
 });

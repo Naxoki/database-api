@@ -60,6 +60,13 @@ $estado = dbe_catalogo($con_idioma('estado'));
         Marcas: <?php echo (int) ($estado['totales']['marcas'] ?? 0); ?> ·
         Idioma: <?php echo esc_html($estado['idiomas']['actual'] ?? ''); ?>
     </p>
+
+    <h3>Código extra del sitio</h3>
+    <?php
+    // Se imprime SIN escapar para que el HTML, el CSS y el JS funcionen (con esc_html() se vería como texto).
+    // En un tema real va en wp_head o wp_footer: add_action('wp_footer', fn() => print($estado['sitio_codigo_extra'] ?? ''));
+    echo $estado['sitio_codigo_extra'] ?? '<p>(vacío)</p>';
+    ?>
 <?php endif; ?>
 
 <?php
