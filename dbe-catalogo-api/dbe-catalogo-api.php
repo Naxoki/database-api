@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.27.0
+ * Version: 2.28.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.27.0');
+define('DBE_CAT_VERSION', '2.28.0');
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
 define('DBE_CAT_IDIOMAS', ['es', 'en']);
 // Idioma base: respaldo cuando falta una traducción.
@@ -1083,6 +1083,95 @@ add_action('admin_footer', function () {
     area.addEventListener('input', codificar);
     area.addEventListener('change', codificar);
     codificar();
+})();
+</script>
+    <?php
+});
+
+/* ==================================================================
+ * 12. MARCAS EXTERNAS DEL SITIO: solo se eligen entre las marcas incluidas
+ * ================================================================== */
+define('DBE_CAT_CAMPO_MARCAS', 'field_sitio_marcas');                   // clave ACF de sitio_marcas («Incluir marcas»)
+define('DBE_CAT_CAMPO_MARCAS_EXTERNAS', 'field_6b1c5a5c7ff7a');         // clave ACF de sitio_marcas_externas
+
+// Marcas incluidas para las opciones: las que están elegidas en pantalla (las envía el JS, aunque aún no se
+// guarden) o, si no llegan, las guardadas. Lista vacía = el sitio ve todas.
+function dbe_cat_marcas_incluidas_en_panel($sitio_id) {
+    if (isset($_POST['dbe_marcas_en_pantalla'])) {
+        return dbe_cat_ids(explode(',', (string) wp_unslash($_POST['dbe_marcas_incluidas'] ?? '')));
+    }
+    return dbe_cat_ids(get_field('sitio_marcas', $sitio_id, false));
+}
+
+// Opciones de «Marcas externas»: solo las marcas de «Incluir marcas» (si está vacío, todas).
+add_filter('acf/fields/relationship/query/key=' . DBE_CAT_CAMPO_MARCAS_EXTERNAS, function ($args, $field, $post_id) {
+    if ($marcas_incluidas = dbe_cat_marcas_incluidas_en_panel($post_id)) {
+        $args['post__in'] = $marcas_incluidas;
+    }
+    return $args;
+}, 10, 3);
+
+// Al guardar, «Marcas externas» conserva solo las marcas que siguen en «Incluir marcas».
+// (La API ya ignora las externas no permitidas; esto evita que el panel muestre algo que no aplica.)
+add_filter('acf/update_value/key=' . DBE_CAT_CAMPO_MARCAS_EXTERNAS, function ($valor, $post_id) {
+    $externas = dbe_cat_ids($valor);
+    if (isset($_POST['acf'][DBE_CAT_CAMPO_MARCAS])) {
+        $marcas_incluidas = dbe_cat_ids(wp_unslash($_POST['acf'][DBE_CAT_CAMPO_MARCAS]));
+    } else {
+        $marcas_incluidas = dbe_cat_ids(get_field('sitio_marcas', $post_id, false));
+    }
+    if (!$marcas_incluidas || !$externas) return $valor;   // vacío = todas permitidas, o nada que limpiar
+    $quitadas = array_diff($externas, $marcas_incluidas);
+    if (!$quitadas) return $valor;
+    dbe_cat_aviso_admin('warning', 'Se quitaron de «Marcas externas» las marcas que no están en «Incluir marcas»: '
+        . implode(', ', array_map('get_the_title', $quitadas)) . '.');
+    return array_map('strval', array_values(array_intersect($externas, $marcas_incluidas)));
+}, 10, 2);
+
+// En la ficha de Sitio: cada búsqueda de «Marcas externas» envía las marcas elegidas en pantalla, y la lista
+// de opciones se recarga al agregar o quitar una marca en «Incluir marcas», sin tener que guardar.
+add_action('admin_footer', function () {
+    $pantalla = get_current_screen();
+    if (!$pantalla || $pantalla->base !== 'post' || $pantalla->post_type !== 'sitio') return;
+    ?>
+<script>
+(function () {
+    if (typeof acf === 'undefined' || !acf.add_filter) return;
+    var claveMarcas   = '<?php echo esc_js(DBE_CAT_CAMPO_MARCAS); ?>';
+    var claveExternas = '<?php echo esc_js(DBE_CAT_CAMPO_MARCAS_EXTERNAS); ?>';
+
+    function marcasEnPantalla() {
+        var entradas = document.querySelectorAll('input[name="acf[' + claveMarcas + '][]"]'), ids = [];
+        for (var indice = 0; indice < entradas.length; indice++) if (entradas[indice].value) ids.push(entradas[indice].value);
+        return ids.join(',');
+    }
+
+    acf.add_filter('relationship_ajax_data', function (datos, campo) {
+        if (campo && campo.get && campo.get('key') === claveExternas) {
+            datos.dbe_marcas_en_pantalla = 1;
+            datos.dbe_marcas_incluidas = marcasEnPantalla();
+        }
+        return datos;
+    });
+
+    acf.addAction('ready', function () {
+        var envoltura = document.querySelector('.acf-field[data-key="' + claveMarcas + '"]');
+        if (!envoltura || !window.MutationObserver) return;
+        var ultima = marcasEnPantalla(), espera = null;
+        new MutationObserver(function () {
+            clearTimeout(espera);
+            espera = setTimeout(function () {
+                var actual = marcasEnPantalla();
+                if (actual === ultima) return;
+                ultima = actual;
+                var externas = acf.getField(claveExternas);
+                if (!externas || typeof externas.fetch !== 'function') return;
+                externas.set('paged', 1);
+                if (typeof externas.$list === 'function') externas.$list('choices').html('');
+                externas.fetch();
+            }, 300);
+        }).observe(envoltura, { childList: true, subtree: true });
+    });
 })();
 </script>
     <?php
