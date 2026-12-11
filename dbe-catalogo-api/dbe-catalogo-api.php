@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.26.0
+ * Version: 2.27.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.26.0');
+define('DBE_CAT_VERSION', '2.27.0');
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
 define('DBE_CAT_IDIOMAS', ['es', 'en']);
 // Idioma base: respaldo cuando falta una traducción.
@@ -154,6 +154,29 @@ function dbe_cat_marcas_visibles($sitio_id) {
         $memo[$sitio_id]  = dbe_cat_publicados_ordenados('marca', $marcas_incluidas);
     }
     return $memo[$sitio_id];
+}
+
+// IDs de las marcas externas del sitio (sitio_marcas_externas): solo las que además son visibles.
+// Una marca marcada como externa pero no permitida por sitio_marcas no cuenta (la regla principal manda).
+function dbe_cat_marcas_externas($sitio_id) {
+    static $memo = [];
+    if (!isset($memo[$sitio_id])) {
+        $memo[$sitio_id] = array_values(array_intersect(
+            dbe_cat_ids(get_field('sitio_marcas_externas', $sitio_id)),
+            dbe_cat_marcas_visibles($sitio_id)
+        ));
+    }
+    return $memo[$sitio_id];
+}
+
+// true si la marca es externa para el sitio de la petición (abre un enlace externo en vez de su ficha).
+function dbe_cat_marca_externa($marca_id) {
+    return in_array((int) $marca_id, dbe_cat_marcas_externas(dbe_cat_sitio()), true);
+}
+
+// Enlace al fabricante de la marca, o null si falta.
+function dbe_cat_marca_enlace_fabricante($marca_id) {
+    return trim((string) get_field('marca_enlace_fabricante', $marca_id)) ?: null;
 }
 
 // Deja solo las marcas que el sitio puede ver (las reglas del sitio mandan siempre).
@@ -336,6 +359,8 @@ function dbe_cat_marca_resumen($id) {
         'slug'         => dbe_cat_slug($id),
         'marca_titulo' => get_the_title($id),
         'marca_logo'   => dbe_cat_marca_logos($id)[0]['imagen'] ?? null,
+        'marca_externa'           => dbe_cat_marca_externa($id),
+        'marca_enlace_fabricante' => dbe_cat_marca_enlace_fabricante($id),
     ];
 }
 
@@ -346,6 +371,8 @@ function dbe_cat_marca_enlace($marca_id) {
         'titulo'      => get_the_title($marca_id),
         'logo'        => dbe_cat_marca_logos($marca_id)[0]['imagen'] ?? null,
         'descripcion' => dbe_cat_texto(dbe_cat_campo('marca_descripcion_corta', $marca_id)),
+        'externa'     => dbe_cat_marca_externa($marca_id),
+        'enlace_fabricante' => dbe_cat_marca_enlace_fabricante($marca_id),
     ];
 }
 
@@ -540,6 +567,7 @@ add_action('rest_api_init', function () {
                 'marcas_incluidas' => array_map('get_the_title', dbe_cat_ids(get_field('sitio_marcas', $sitio_id))),
                 'categorias'       => array_map(fn($termino_id) => get_term($termino_id)->slug ?? '', dbe_cat_ids(get_field('sitio_categorias', $sitio_id))),
                 'bombas_incluidas' => array_map('get_the_title', dbe_cat_ids(get_field('sitio_incluir_bombas', $sitio_id))),
+                'marcas_externas'  => array_map('get_the_title', dbe_cat_marcas_externas($sitio_id)),
             ],
             'totales' => [
                 'bombas' => count(dbe_cat_bombas_visibles($sitio_id)),
@@ -678,7 +706,6 @@ add_action('rest_api_init', function () {
         $datos['idioma']                  = dbe_cat_idioma();
         $datos['marca_descripcion_corta'] = dbe_cat_texto(dbe_cat_campo('marca_descripcion_corta', $id));
         $datos['marca_descripcion_larga'] = dbe_cat_html(dbe_cat_campo('marca_descripcion_larga', $id));
-        $datos['marca_enlace_fabricante'] = trim((string) get_field('marca_enlace_fabricante', $id)) ?: null;   // enlace opcional: null si falta
         $datos['marca_color']             = dbe_cat_marca_color($id);
         // Marcas relacionadas que este sitio puede ver.
         $datos['marca_relacion']          = array_map('dbe_cat_marca_enlace', dbe_cat_solo_marcas_visibles(dbe_cat_ids(get_field('marca_relacion', $id))));

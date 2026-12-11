@@ -1,6 +1,6 @@
 # API del catálogo de bombas — Guía de endpoints
 
-La API entrega el catálogo central de bombas, marcas y kits a cada sitio cliente, en JSON y solo lectura, autenticada con la Clave API del sitio. Esta guía describe cada endpoint de dbe-catalogo-api v2.25.0 para quien implemente un sitio consumidor.
+La API entrega el catálogo central de bombas, marcas y kits a cada sitio cliente, en JSON y solo lectura, autenticada con la Clave API del sitio. Esta guía describe cada endpoint de dbe-catalogo-api v2.27.0 para quien implemente un sitio consumidor.
 
 ## Inicio rápido
 
@@ -119,7 +119,7 @@ Ejemplo: `/estado?idioma=en`
 ```json
 {
   "sitio": "Sitio ejemplo",
-  "reglas": { "marcas_incluidas": ["Marca X"], "categorias": ["metalicas"], "bombas_incluidas": [] },
+  "reglas": { "marcas_incluidas": ["Marca X"], "categorias": ["metalicas"], "bombas_incluidas": [], "marcas_externas": [] },
   "totales": { "bombas": 41, "kits": 104, "marcas": 9 },
   "idiomas": { "defecto": "es", "permitidos": ["es", "en"], "actual": "en" },
   "sitio_codigo_extra": null,
@@ -132,6 +132,7 @@ Ejemplo: `/estado?idioma=en`
 | --- | --- | --- |
 | `sitio` | texto | Nombre de la ficha del sitio |
 | `reglas.marcas_incluidas` | lista de textos | Nombres de las únicas marcas que ve el sitio; `[]` = todas |
+| `reglas.marcas_externas` | lista de textos | Nombres de las marcas externas del sitio (solo las que además ve); `[]` = ninguna |
 | `reglas.categorias` | lista de textos | Slugs de las categorías permitidas; `[]` = todas |
 | `reglas.bombas_incluidas` | lista de textos | Modelos de las únicas bombas que ve el sitio; `[]` = todas |
 | `totales` | objeto | Cantidad de `bombas`, `kits` y `marcas` que ve el sitio |
@@ -162,7 +163,7 @@ Cada elemento de la lista (**resumen de bomba**, la misma forma que aparece dent
   "bomba_titulo_corto": "F05 Metálica",
   "bomba_titulo_largo": "Bomba de Diafragma F05 Metálica de ½” / 12.7 mm",
   "bomba_foto": "https://…/f05m.png?v=30112026100000",
-  "bomba_marca": { "id": 45, "slug": "fta-pump", "marca_titulo": "FTA Pump", "marca_logo": "https://…/logo.png?v=…" },
+  "bomba_marca": { "id": 45, "slug": "fta-pump", "marca_titulo": "FTA Pump", "marca_logo": "https://…/logo.png?v=…", "marca_externa": false, "marca_enlace_fabricante": null },
   "bomba_categoria": [ { "slug": "metalicas", "slug_base": "metalicas", "titulo": "Metálicas" } ],
   "updated_at": "2026-11-30T12:00:00+00:00"
 }
@@ -175,7 +176,7 @@ Cada elemento de la lista (**resumen de bomba**, la misma forma que aparece dent
 | `bomba_titulo` | texto | Modelo (no se traduce) |
 | `bomba_titulo_corto` / `bomba_titulo_largo` | texto o `null` | Títulos para mostrar |
 | `bomba_foto` | URL o `null` | Primera imagen de la galería |
-| `bomba_marca` | objeto o `null` | Resumen de marca: `id`, `slug`, `marca_titulo`, `marca_logo` (URL del primer logo o `null`) |
+| `bomba_marca` | objeto o `null` | Resumen de marca: `id`, `slug`, `marca_titulo`, `marca_logo` (URL del primer logo o `null`), `marca_externa`, `marca_enlace_fabricante` (ver `/marcas`) |
 | `bomba_categoria` | lista | `[{slug, slug_base, titulo}]` |
 | `updated_at` | texto | Última modificación, ISO 8601 |
 
@@ -238,7 +239,7 @@ Trae los campos del resumen (incluido `kit_bombas`) más:
 | `idioma` | texto | Idioma aplicado |
 | `kit_detalles` | HTML o `null` | Contenido del kit |
 | `kit_boton` | objeto o `null` | Botón opcional `{titulo, enlace}` |
-| `kit_marcas` | lista | Resúmenes de las marcas del kit que el sitio ve: `{id, slug, marca_titulo, marca_logo}` |
+| `kit_marcas` | lista | Resúmenes de las marcas del kit que el sitio ve: `{id, slug, marca_titulo, marca_logo, marca_externa, marca_enlace_fabricante}` |
 
 ## GET /marcas
 
@@ -258,6 +259,8 @@ Cada elemento:
 | `slug` | texto | Identificador para pedir la ficha |
 | `marca_titulo` | texto | Nombre de la marca (no se traduce) |
 | `marca_logo` | URL o `null` | Primer logo |
+| `marca_externa` | booleano | `true` si el sitio la marcó como «marca externa»: no tiene productos en este sitio y debe abrir un enlace externo (por ejemplo `marca_enlace_fabricante`) en vez de su ficha. Siempre `false` o `true` |
+| `marca_enlace_fabricante` | URL o `null` | Sitio del fabricante |
 | `marca_portada` | URL o `null` | Primera portada |
 | `marca_color` | texto o `null` | Color de la marca, `#rrggbb` |
 | `marca_descripcion_corta` | texto o `null` | Descripción breve |
@@ -273,7 +276,7 @@ Ficha completa de una marca. Ejemplo: `/marcas/fta-pump`. Responde 404 si no exi
 
 | Campo | Tipo | Contenido |
 | --- | --- | --- |
-| `id`, `slug`, `marca_titulo` |  | Igual que en el resumen |
+| `id`, `slug`, `marca_titulo`, `marca_externa` |  | Igual que en el resumen |
 | `idioma` | texto | Idioma aplicado |
 | `marca_logo` | lista de URL | Todos los logos, en orden |
 | `marca_logos` | lista | `[{imagen, tipo}]`; `tipo`: `principal-color`, `principal-color-glow`, `principal-blanco`, `principal-negro`, y lo mismo con `secundario-` e `icono-`, o `null` |
@@ -283,7 +286,7 @@ Ficha completa de una marca. Ejemplo: `/marcas/fta-pump`. Responde 404 si no exi
 | `marca_descripcion_corta` | texto o `null` | Descripción breve |
 | `marca_descripcion_larga` | HTML o `null` | Descripción completa |
 | `marca_enlace_fabricante` | URL o `null` | Sitio del fabricante |
-| `marca_relacion` | lista | `[{slug, titulo, logo, descripcion}]`: marcas relacionadas que el sitio ve; `logo` es la URL del primer logo o `null`; `descripcion` es la descripción corta de la marca o `null` |
+| `marca_relacion` | lista | `[{slug, titulo, logo, descripcion, externa, enlace_fabricante}]`: marcas relacionadas que el sitio ve; `logo` es la URL del primer logo o `null`; `descripcion` es la descripción corta de la marca o `null` |
 | `bomba_categoria` | lista | `[{slug, slug_base, titulo}]` |
 | `marca_tecnologia` | lista | `[{slug, slug_base, titulo, descripcion}]`; `descripcion` es texto o `null` |
 | `bombas` | lista | Resúmenes de las bombas de la marca que el sitio ve |
@@ -303,8 +306,8 @@ Ficha de una tecnología con las marcas que la usan. Ejemplo: `/tecnologias/diaf
   "titulo": "Diafragma",
   "descripcion": "…",
   "marcas": [
-    { "slug": "marca-x", "titulo": "Marca X", "logo": "https://…/logo.png?v=30112026100000", "descripcion": "…" },
-    { "slug": "marca-y", "titulo": "Marca Y", "logo": null, "descripcion": null }
+    { "slug": "marca-x", "titulo": "Marca X", "logo": "https://…/logo.png?v=30112026100000", "descripcion": "…", "externa": false, "enlace_fabricante": "https://…" },
+    { "slug": "marca-y", "titulo": "Marca Y", "logo": null, "descripcion": null, "externa": true, "enlace_fabricante": null }
   ]
 }
 ```
@@ -316,7 +319,7 @@ Ficha de una tecnología con las marcas que la usan. Ejemplo: `/tecnologias/diaf
 | `slug_base` | texto | Slug nativo, fijo entre idiomas |
 | `titulo` | texto | Nombre de la tecnología |
 | `descripcion` | texto o `null` | Descripción |
-| `marcas` | lista | `[{slug, titulo, logo, descripcion}]`: marcas con esa tecnología que el sitio ve, ordenadas por nombre; `[]` si no hay. `logo` es la URL del primer logo o `null`; `descripcion` es la descripción corta de la marca o `null` |
+| `marcas` | lista | `[{slug, titulo, logo, descripcion, externa, enlace_fabricante}]`: marcas con esa tecnología que el sitio ve, ordenadas por nombre; `[]` si no hay. `logo` es la URL del primer logo o `null`; `descripcion` es la descripción corta de la marca o `null` |
 
 Solo cuenta la tecnología exacta: no incluye las marcas asignadas únicamente a una tecnología hija. Para obtener la lista de tecnologías usa `/categorias`; para recibir las marcas con más datos, `/marcas?tecnologia=`.
 

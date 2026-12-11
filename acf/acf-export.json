@@ -146,6 +146,36 @@
                 "bidirectional_target": []
             },
             {
+                "key": "field_6b1c5a5c7ff7a",
+                "label": "Marcas externas",
+                "name": "sitio_marcas_externas",
+                "aria-label": "",
+                "type": "relationship",
+                "instructions": "Marcas que abren un enlace externo.",
+                "required": 0,
+                "conditional_logic": 0,
+                "wrapper": {
+                    "width": "",
+                    "class": "",
+                    "id": ""
+                },
+                "post_type": [
+                    "marca"
+                ],
+                "post_status": "",
+                "taxonomy": "",
+                "filters": [
+                    "search"
+                ],
+                "return_format": "id",
+                "min": "",
+                "max": "",
+                "allow_in_bindings": 1,
+                "elements": "",
+                "bidirectional": 0,
+                "bidirectional_target": []
+            },
+            {
                 "key": "field_sitio_categorias",
                 "label": "Categorías",
                 "name": "sitio_categorias",
@@ -218,7 +248,7 @@
                 "default_value": "",
                 "maxlength": "",
                 "allow_in_bindings": 0,
-                "rows": 8,
+                "rows": "",
                 "placeholder": "",
                 "new_lines": ""
             }
