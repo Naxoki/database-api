@@ -1,6 +1,6 @@
 # API del catálogo de bombas — Guía de endpoints
 
-La API entrega el catálogo central de bombas, marcas y kits a cada sitio cliente, en JSON y solo lectura, autenticada con la Clave API del sitio. Esta guía describe cada endpoint de dbe-catalogo-api v2.28.0 para quien implemente un sitio consumidor.
+La API entrega el catálogo central de bombas, marcas y kits a cada sitio cliente, en JSON y solo lectura, autenticada con la Clave API del sitio. Esta guía describe cada endpoint de dbe-catalogo-api v2.29.1 para quien implemente un sitio consumidor.
 
 ## Inicio rápido
 
@@ -91,6 +91,36 @@ echo wp_kses_post($kit['kit_detalles'] ?? '');
 
 **Caché.** La API guarda en caché sus respuestas y la renueva sola cuando cambia cualquier dato del catálogo. El sitio puede cachear también: los avisos (webhooks) le dicen cuándo limpiar.
 
+### Paginación (`/bombas` y `/kits`)
+
+Sin `por_pagina`, `/bombas` y `/kits` devuelven la lista completa, como siempre. Con `por_pagina`, devuelven un objeto con una página de la lista y los datos para armar el paginador. Se combina con los filtros: el total cuenta solo lo que cumple los filtros.
+
+Ejemplo: `/kits?categoria=humedos&por_pagina=20&pagina=2`
+
+```json
+{
+  "items": [ { "id": 77, "slug": "476-194-351", "kit_codigo": "476-194-351" } ],
+  "total": 45,
+  "pagina": 2,
+  "por_pagina": 20,
+  "paginas": 3,
+  "anterior": 1,
+  "siguiente": 3
+}
+```
+
+| Campo | Tipo | Contenido |
+| --- | --- | --- |
+| `items` | lista | Elementos de la página, con la misma forma que en la lista completa; `[]` si la página no existe |
+| `total` | número | Total de elementos que cumplen los filtros |
+| `pagina` | número | Página entregada (la pedida; mínimo 1) |
+| `por_pagina` | número | Elementos por página aplicados (entre 1 y 100; un valor mayor se reduce a 100) |
+| `paginas` | número | Cantidad de páginas (mínimo 1, aunque no haya elementos) |
+| `anterior` | número o `null` | Página anterior; `null` en la primera. Si la página pedida no existe, apunta a la última real |
+| `siguiente` | número o `null` | Página siguiente; `null` en la última |
+
+Cada página se guarda en caché por separado, en la API y en el cliente. Si la API no responde, el cliente solo tiene respaldo de las páginas que ya se pidieron antes.
+
 ## Resumen de endpoints
 
 Los listados entregan un resumen de cada elemento; la ficha (`/{slug}`) entrega el detalle completo. Todas aceptan además `?idioma=`.
@@ -152,6 +182,8 @@ Ejemplo: `/bombas?categoria=metalicas&marca=fta-pump&idioma=en`
 | `categoria` | Slug de categoría de bomba (`metalicas`, `no-metalicas`, `estilo-aro`, `fda-metalicas`) o su slug traducido | Solo las bombas de esa categoría |
 | `marca` | Slug de la marca (ej. `fta-pump`) | Solo las bombas de esa marca |
 | `tecnologia` | Slug de tecnología de marca (nativo o traducido) | Solo las bombas cuya marca tiene esa tecnología |
+| `por_pagina` | Número (1 a 100) | Activa la paginación: la respuesta pasa a ser un objeto (ver «Paginación») |
+| `pagina` | Número (desde 1; por defecto 1) | Página pedida; solo cuenta junto con `por_pagina` |
 
 Cada elemento de la lista (**resumen de bomba**, la misma forma que aparece dentro de marcas y kits):
 
@@ -212,6 +244,8 @@ Ejemplo: `/kits?buscar=476194&categoria=humedos`
 | `categoria` | Slug de categoría de kit (`humedos`, `secos`, `partes`) o su slug traducido | Solo los kits de esa categoría |
 | `marca` | Slug de la marca | Solo los kits que incluyen esa marca; vacío si el sitio no ve la marca |
 | `tecnologia` | Slug de tecnología de marca (nativo o traducido) | Solo los kits con al menos una marca de esa tecnología |
+| `por_pagina` | Número (1 a 100) | Activa la paginación: la respuesta pasa a ser un objeto (ver «Paginación») |
+| `pagina` | Número (desde 1; por defecto 1) | Página pedida; solo cuenta junto con `por_pagina` |
 
 Cada elemento:
 

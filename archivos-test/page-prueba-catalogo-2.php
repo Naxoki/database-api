@@ -22,7 +22,7 @@
  * - Las URL de imágenes se usan tal cual llegan (con su ?v=).
  * - Nunca llamar a la API desde JavaScript: la clave quedaría a la vista.
  *
- * Requiere dbe-catalogo-api v2.19.0+ (ruta /tecnologias/{slug} con la descripción de cada marca).
+ * Requiere dbe-catalogo-api v2.29.1+ (paginación con anterior/siguiente en /bombas y /kits).
  * Solo para pruebas: borrar la plantilla cuando se termine.
  */
 
@@ -33,6 +33,31 @@ $idioma = isset($_GET['idioma']) && in_array($_GET['idioma'], ['es', 'en'], true
 $con_idioma = function ($ruta) use ($idioma) {
     if ($idioma === '') return $ruta;
     return $ruta . (strpos($ruta, '?') === false ? '?' : '&') . 'idioma=' . $idioma;
+};
+
+// Página pedida en la URL de esta página (cada listado usa su propio parámetro: pagina_bombas, pagina_kits).
+$pagina_pedida = fn($parametro) => max(1, (int) ($_GET[$parametro] ?? 1));
+
+// Paginador: « Anterior · 1 2 3 · Siguiente ». Recibe la respuesta paginada de la API
+// ({items, total, pagina, por_pagina, paginas, anterior, siguiente}) y el parámetro de la URL.
+// add_query_arg() conserva los demás parámetros (categoria, buscar, idioma…).
+$paginador = function ($respuesta, $parametro) {
+    $paginas = (int) ($respuesta['paginas'] ?? 1);
+    if ($paginas <= 1) return;
+    $pagina = (int) ($respuesta['pagina'] ?? 1);
+    echo '<nav style="margin:1rem 0;display:flex;gap:.4rem;align-items:center">';
+    if ($respuesta['anterior'] ?? null) {
+        echo '<a href="' . esc_url(add_query_arg($parametro, (int) $respuesta['anterior'])) . '">« Anterior</a>';
+    }
+    for ($numero = 1; $numero <= $paginas; $numero++) {
+        echo $numero === $pagina
+            ? '<strong style="padding:0 .4rem;background:#222;color:#fff">' . $numero . '</strong>'
+            : '<a href="' . esc_url(add_query_arg($parametro, $numero)) . '" style="padding:0 .4rem">' . $numero . '</a>';
+    }
+    if ($respuesta['siguiente'] ?? null) {
+        echo '<a href="' . esc_url(add_query_arg($parametro, (int) $respuesta['siguiente'])) . '">Siguiente »</a>';
+    }
+    echo '</nav>';
 };
 ?>
 <main style="max-width:1100px;margin:2rem auto;padding:0 1rem;font-size:15px">
@@ -80,7 +105,7 @@ $categorias = dbe_catalogo($con_idioma('categorias'));
 <ul>
     <?php foreach ($categorias['bomba_categoria'] ?? [] as $categoria) : ?>
         <li>
-            <a href="<?php echo esc_url(add_query_arg('categoria', $categoria['slug_base'])); ?>">
+            <a href="<?php echo esc_url(add_query_arg(['categoria' => $categoria['slug_base'], 'pagina_bombas' => false])); ?>">
                 <?php echo esc_html($categoria['titulo'] ?? ''); ?>
             </a>
         </li>
@@ -89,13 +114,17 @@ $categorias = dbe_catalogo($con_idioma('categorias'));
 
 <?php
 /* ------------------------------------------------------------------
- * 3. /bombas — listado de bombas (con filtro opcional ?categoria=)
+ * 3. /bombas — listado de bombas paginado (con filtro opcional ?categoria=)
+ * Con por_pagina la API responde un objeto: los elementos vienen en 'items'.
  * ------------------------------------------------------------------ */
 $categoria_pedida = isset($_GET['categoria']) ? sanitize_title($_GET['categoria']) : '';
-$ruta_bombas      = 'bombas' . ($categoria_pedida ? '?categoria=' . rawurlencode($categoria_pedida) : '');
-$bombas           = dbe_catalogo($con_idioma($ruta_bombas)) ?? [];
+$ruta_bombas      = 'bombas?por_pagina=8&pagina=' . $pagina_pedida('pagina_bombas')
+                  . ($categoria_pedida ? '&categoria=' . rawurlencode($categoria_pedida) : '');
+$respuesta_bombas = dbe_catalogo($con_idioma($ruta_bombas)) ?? [];
+$bombas           = $respuesta_bombas['items'] ?? [];
 ?>
 <h2>3. Listado de bombas <?php echo $categoria_pedida ? '(' . esc_html($categoria_pedida) . ')' : ''; ?></h2>
+<p><?php echo (int) ($respuesta_bombas['total'] ?? 0); ?> bomba(s) · página <?php echo (int) ($respuesta_bombas['pagina'] ?? 1); ?> de <?php echo (int) ($respuesta_bombas['paginas'] ?? 1); ?></p>
 <div style="display:flex;flex-wrap:wrap;gap:1rem">
     <?php foreach ($bombas as $bomba) : ?>
         <div style="width:160px;border:1px solid #ccc;padding:.5rem;text-align:center">
@@ -109,11 +138,12 @@ $bombas           = dbe_catalogo($con_idioma($ruta_bombas)) ?? [];
     <?php endforeach; ?>
 </div>
 <?php if (!$bombas) : ?><p>No hay bombas para mostrar.</p><?php endif; ?>
+<?php $paginador($respuesta_bombas, 'pagina_bombas'); ?>
 
 <?php
 /* ------------------------------------------------------------------
  * 4. /bombas/{slug} — ficha de una bomba
- * Aquí se toma la primera del listado; en un sitio real el slug llega por la URL.
+ * Aquí se toma una de la página actual del listado; en un sitio real el slug llega por la URL.
  * ------------------------------------------------------------------ */
 $slug_bomba = $bombas[3]['slug'] ?? '';
 $ficha      = $slug_bomba ? dbe_catalogo($con_idioma('bombas/' . $slug_bomba)) : null;
@@ -152,10 +182,14 @@ $ficha      = $slug_bomba ? dbe_catalogo($con_idioma('bombas/' . $slug_bomba)) :
 
 <?php
 /* ------------------------------------------------------------------
- * 5. /kits?buscar= — buscador de kits por código
+ * 5. /kits?buscar= — buscador de kits por código, paginado
+ * Una búsqueda nueva vuelve a la página 1 (el formulario no envía pagina_kits).
  * ------------------------------------------------------------------ */
-$busqueda = isset($_GET['buscar']) ? sanitize_text_field(wp_unslash($_GET['buscar'])) : '';
-$kits     = $busqueda !== '' ? (dbe_catalogo($con_idioma('kits?buscar=' . rawurlencode($busqueda))) ?? []) : [];
+$busqueda       = isset($_GET['buscar']) ? sanitize_text_field(wp_unslash($_GET['buscar'])) : '';
+$respuesta_kits = $busqueda !== ''
+    ? (dbe_catalogo($con_idioma('kits?por_pagina=5&pagina=' . $pagina_pedida('pagina_kits') . '&buscar=' . rawurlencode($busqueda))) ?? [])
+    : [];
+$kits           = $respuesta_kits['items'] ?? [];
 ?>
 <h2>5. Buscar kit por código</h2>
 <form method="get">
@@ -163,7 +197,7 @@ $kits     = $busqueda !== '' ? (dbe_catalogo($con_idioma('kits?buscar=' . rawurl
     <button type="submit">Buscar</button>
 </form>
 <?php if ($busqueda !== '') : ?>
-    <p><?php echo count($kits); ?> resultado(s).</p>
+    <p><?php echo (int) ($respuesta_kits['total'] ?? 0); ?> resultado(s) · página <?php echo (int) ($respuesta_kits['pagina'] ?? 1); ?> de <?php echo (int) ($respuesta_kits['paginas'] ?? 1); ?></p>
     <ul>
         <?php foreach ($kits as $kit) : ?>
             <li>
@@ -174,6 +208,7 @@ $kits     = $busqueda !== '' ? (dbe_catalogo($con_idioma('kits?buscar=' . rawurl
             </li>
         <?php endforeach; ?>
     </ul>
+    <?php $paginador($respuesta_kits, 'pagina_kits'); ?>
 <?php endif; ?>
 
 <?php

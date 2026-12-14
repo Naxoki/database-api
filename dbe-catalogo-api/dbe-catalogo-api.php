@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.28.0
+ * Version: 2.29.1
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,9 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.28.0');
+define('DBE_CAT_VERSION', '2.29.1');
+// Máximo de elementos por página en /bombas y /kits (?por_pagina=).
+define('DBE_CAT_POR_PAGINA_MAX', 100);
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
 define('DBE_CAT_IDIOMAS', ['es', 'en']);
 // Idioma base: respaldo cuando falta una traducción.
@@ -525,6 +527,30 @@ function dbe_cat_cache_limpiar() {
  * 6. ENDPOINTS
  * ================================================================== */
 // Registra una ruta GET protegida por clave, con caché opcional y cabecera Cache-Control.
+// Paginación opcional de un listado (/bombas, /kits): ?por_pagina=12&pagina=2.
+// Sin ?por_pagina= devuelve la lista completa, como siempre. Con él, devuelve
+// {items, total, pagina, por_pagina, paginas, anterior, siguiente} y arma los resúmenes solo de los IDs de la página pedida.
+// anterior / siguiente: número de página o null si no hay. Una página fuera de rango trae items: [],
+// total y paginas reales, y anterior apunta a la última página real (para poder volver).
+function dbe_cat_paginar(WP_REST_Request $req, array $ids, callable $armar) {
+    $ids = array_values($ids);
+    $por_pagina_pedida = $req->get_param('por_pagina');
+    if ($por_pagina_pedida === null || $por_pagina_pedida === '') return array_map($armar, $ids);
+    $por_pagina = min(DBE_CAT_POR_PAGINA_MAX, max(1, (int) $por_pagina_pedida));
+    $pagina     = max(1, (int) $req->get_param('pagina'));
+    $total      = count($ids);
+    $paginas    = max(1, (int) ceil($total / $por_pagina));
+    return [
+        'items'      => array_map($armar, array_slice($ids, ($pagina - 1) * $por_pagina, $por_pagina)),
+        'total'      => $total,
+        'pagina'     => $pagina,
+        'por_pagina' => $por_pagina,
+        'paginas'    => $paginas,
+        'anterior'   => $pagina > 1 ? min($pagina - 1, $paginas) : null,
+        'siguiente'  => $pagina < $paginas ? $pagina + 1 : null,
+    ];
+}
+
 function dbe_cat_ruta($ruta, callable $fn, $cachear = true) {
     register_rest_route(DBE_CAT_NS, $ruta, [
         'methods'             => 'GET',
@@ -587,7 +613,7 @@ add_action('rest_api_init', function () {
         ];
     }, false);
 
-    // Listado de bombas: ?categoria=metalicas&marca=fta-pump&tecnologia=diafragma
+    // Listado de bombas: ?categoria=metalicas&marca=fta-pump&tecnologia=diafragma (paginable: ?por_pagina=12&pagina=1)
     dbe_cat_ruta('/bombas', function (WP_REST_Request $req) {
         $extra = ['fields' => 'ids'];
         // Filtro opcional por categoría (slug).
@@ -606,7 +632,7 @@ add_action('rest_api_init', function () {
             $marcas = dbe_cat_marcas_con_tecnologia($tecnologia_pedida, dbe_cat_sitio());
             $extra['meta_query'][] = ['key' => 'bomba_marca', 'value' => $marcas ?: [-1], 'compare' => 'IN'];
         }
-        return array_map('dbe_cat_bomba_resumen', get_posts(dbe_cat_query_bombas(dbe_cat_sitio(), $extra)));
+        return dbe_cat_paginar($req, get_posts(dbe_cat_query_bombas(dbe_cat_sitio(), $extra)), 'dbe_cat_bomba_resumen');
     });
 
     // Ficha completa: /bombas/f05m
@@ -617,6 +643,7 @@ add_action('rest_api_init', function () {
     });
 
     // Todos los kits publicados (tengan o no bombas): ?buscar=476-194&categoria=humedos&marca=fta-pump&tecnologia=diafragma
+    // (paginable: ?por_pagina=20&pagina=1)
     dbe_cat_ruta('/kits', function (WP_REST_Request $req) {
         $sitio_id = dbe_cat_sitio();
         $kits     = dbe_cat_kits_visibles($sitio_id);
@@ -642,12 +669,12 @@ add_action('rest_api_init', function () {
             $marcas = dbe_cat_marcas_con_tecnologia($tecnologia_pedida, $sitio_id);
             $kits   = array_filter($kits, fn($kit_id) => (bool) array_intersect($marcas, dbe_cat_ids(get_field('kit_marcas', $kit_id))));
         }
-        // Resumen de cada kit + sus bombas visibles (misma forma que en la ficha).
-        return array_values(array_map(function ($kit_id) use ($sitio_id) {
+        // Resumen de cada kit + sus bombas visibles (misma forma que en la ficha); con ?por_pagina=, solo los de la página.
+        return dbe_cat_paginar($req, $kits, function ($kit_id) use ($sitio_id) {
             $datos = dbe_cat_kit_resumen($kit_id);
             $datos['kit_bombas'] = dbe_cat_kit_bombas($kit_id, $sitio_id);
             return $datos;
-        }, $kits));
+        });
     });
 
     // Ficha de kit: /kits/476-194-351
