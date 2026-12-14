@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.29.1
+ * Version: 2.30.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.29.1');
+define('DBE_CAT_VERSION', '2.30.0');
 // Máximo de elementos por página en /bombas y /kits (?por_pagina=).
 define('DBE_CAT_POR_PAGINA_MAX', 100);
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
@@ -526,12 +526,12 @@ function dbe_cat_cache_limpiar() {
 /* ==================================================================
  * 6. ENDPOINTS
  * ================================================================== */
-// Registra una ruta GET protegida por clave, con caché opcional y cabecera Cache-Control.
 // Paginación opcional de un listado (/bombas, /kits): ?por_pagina=12&pagina=2.
 // Sin ?por_pagina= devuelve la lista completa, como siempre. Con él, devuelve
-// {items, total, pagina, por_pagina, paginas, anterior, siguiente} y arma los resúmenes solo de los IDs de la página pedida.
+// {items, paginacion: {total_items, total_paginas, pagina, por_pagina, anterior, siguiente}}
+// y arma los resúmenes solo de los IDs de la página pedida.
 // anterior / siguiente: número de página o null si no hay. Una página fuera de rango trae items: [],
-// total y paginas reales, y anterior apunta a la última página real (para poder volver).
+// los totales reales, y anterior apunta a la última página real (para poder volver).
 function dbe_cat_paginar(WP_REST_Request $req, array $ids, callable $armar) {
     $ids = array_values($ids);
     $por_pagina_pedida = $req->get_param('por_pagina');
@@ -542,15 +542,18 @@ function dbe_cat_paginar(WP_REST_Request $req, array $ids, callable $armar) {
     $paginas    = max(1, (int) ceil($total / $por_pagina));
     return [
         'items'      => array_map($armar, array_slice($ids, ($pagina - 1) * $por_pagina, $por_pagina)),
-        'total'      => $total,
-        'pagina'     => $pagina,
-        'por_pagina' => $por_pagina,
-        'paginas'    => $paginas,
-        'anterior'   => $pagina > 1 ? min($pagina - 1, $paginas) : null,
-        'siguiente'  => $pagina < $paginas ? $pagina + 1 : null,
+        'paginacion' => [
+            'total_items'   => $total,
+            'total_paginas' => $paginas,
+            'pagina'        => $pagina,
+            'por_pagina'    => $por_pagina,
+            'anterior'      => $pagina > 1 ? min($pagina - 1, $paginas) : null,
+            'siguiente'     => $pagina < $paginas ? $pagina + 1 : null,
+        ],
     ];
 }
 
+// Registra una ruta GET protegida por clave, con caché opcional y cabecera Cache-Control.
 function dbe_cat_ruta($ruta, callable $fn, $cachear = true) {
     register_rest_route(DBE_CAT_NS, $ruta, [
         'methods'             => 'GET',

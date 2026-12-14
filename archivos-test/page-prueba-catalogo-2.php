@@ -22,7 +22,7 @@
  * - Las URL de imágenes se usan tal cual llegan (con su ?v=).
  * - Nunca llamar a la API desde JavaScript: la clave quedaría a la vista.
  *
- * Requiere dbe-catalogo-api v2.29.1+ (paginación con anterior/siguiente en /bombas y /kits).
+ * Requiere dbe-catalogo-api v2.30.0+ (paginación {items, paginacion} en /bombas y /kits).
  * Solo para pruebas: borrar la plantilla cuando se termine.
  */
 
@@ -39,23 +39,24 @@ $con_idioma = function ($ruta) use ($idioma) {
 $pagina_pedida = fn($parametro) => max(1, (int) ($_GET[$parametro] ?? 1));
 
 // Paginador: « Anterior · 1 2 3 · Siguiente ». Recibe la respuesta paginada de la API
-// ({items, total, pagina, por_pagina, paginas, anterior, siguiente}) y el parámetro de la URL.
+// ({items, paginacion: {total_items, total_paginas, pagina, por_pagina, anterior, siguiente}}) y el parámetro de la URL.
 // add_query_arg() conserva los demás parámetros (categoria, buscar, idioma…).
 $paginador = function ($respuesta, $parametro) {
-    $paginas = (int) ($respuesta['paginas'] ?? 1);
+    $paginacion = $respuesta['paginacion'] ?? [];
+    $paginas    = (int) ($paginacion['total_paginas'] ?? 1);
     if ($paginas <= 1) return;
-    $pagina = (int) ($respuesta['pagina'] ?? 1);
+    $pagina     = (int) ($paginacion['pagina'] ?? 1);
     echo '<nav style="margin:1rem 0;display:flex;gap:.4rem;align-items:center">';
-    if ($respuesta['anterior'] ?? null) {
-        echo '<a href="' . esc_url(add_query_arg($parametro, (int) $respuesta['anterior'])) . '">« Anterior</a>';
+    if ($paginacion['anterior'] ?? null) {
+        echo '<a href="' . esc_url(add_query_arg($parametro, (int) $paginacion['anterior'])) . '">« Anterior</a>';
     }
     for ($numero = 1; $numero <= $paginas; $numero++) {
         echo $numero === $pagina
             ? '<strong style="padding:0 .4rem;background:#222;color:#fff">' . $numero . '</strong>'
             : '<a href="' . esc_url(add_query_arg($parametro, $numero)) . '" style="padding:0 .4rem">' . $numero . '</a>';
     }
-    if ($respuesta['siguiente'] ?? null) {
-        echo '<a href="' . esc_url(add_query_arg($parametro, (int) $respuesta['siguiente'])) . '">Siguiente »</a>';
+    if ($paginacion['siguiente'] ?? null) {
+        echo '<a href="' . esc_url(add_query_arg($parametro, (int) $paginacion['siguiente'])) . '">Siguiente »</a>';
     }
     echo '</nav>';
 };
@@ -124,7 +125,7 @@ $respuesta_bombas = dbe_catalogo($con_idioma($ruta_bombas)) ?? [];
 $bombas           = $respuesta_bombas['items'] ?? [];
 ?>
 <h2>3. Listado de bombas <?php echo $categoria_pedida ? '(' . esc_html($categoria_pedida) . ')' : ''; ?></h2>
-<p><?php echo (int) ($respuesta_bombas['total'] ?? 0); ?> bomba(s) · página <?php echo (int) ($respuesta_bombas['pagina'] ?? 1); ?> de <?php echo (int) ($respuesta_bombas['paginas'] ?? 1); ?></p>
+<p><?php echo (int) ($respuesta_bombas['paginacion']['total_items'] ?? 0); ?> bomba(s) · página <?php echo (int) ($respuesta_bombas['paginacion']['pagina'] ?? 1); ?> de <?php echo (int) ($respuesta_bombas['paginacion']['total_paginas'] ?? 1); ?></p>
 <div style="display:flex;flex-wrap:wrap;gap:1rem">
     <?php foreach ($bombas as $bomba) : ?>
         <div style="width:160px;border:1px solid #ccc;padding:.5rem;text-align:center">
@@ -197,7 +198,7 @@ $kits           = $respuesta_kits['items'] ?? [];
     <button type="submit">Buscar</button>
 </form>
 <?php if ($busqueda !== '') : ?>
-    <p><?php echo (int) ($respuesta_kits['total'] ?? 0); ?> resultado(s) · página <?php echo (int) ($respuesta_kits['pagina'] ?? 1); ?> de <?php echo (int) ($respuesta_kits['paginas'] ?? 1); ?></p>
+    <p><?php echo (int) ($respuesta_kits['paginacion']['total_items'] ?? 0); ?> resultado(s) · página <?php echo (int) ($respuesta_kits['paginacion']['pagina'] ?? 1); ?> de <?php echo (int) ($respuesta_kits['paginacion']['total_paginas'] ?? 1); ?></p>
     <ul>
         <?php foreach ($kits as $kit) : ?>
             <li>

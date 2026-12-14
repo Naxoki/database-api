@@ -1,6 +1,6 @@
 # API del catálogo de bombas — Guía de endpoints
 
-La API entrega el catálogo central de bombas, marcas y kits a cada sitio cliente, en JSON y solo lectura, autenticada con la Clave API del sitio. Esta guía describe cada endpoint de dbe-catalogo-api v2.29.1 para quien implemente un sitio consumidor.
+La API entrega el catálogo central de bombas, marcas y kits a cada sitio cliente, en JSON y solo lectura, autenticada con la Clave API del sitio. Esta guía describe cada endpoint de dbe-catalogo-api v2.30.0 para quien implemente un sitio consumidor.
 
 ## Inicio rápido
 
@@ -93,31 +93,36 @@ echo wp_kses_post($kit['kit_detalles'] ?? '');
 
 ### Paginación (`/bombas` y `/kits`)
 
-Sin `por_pagina`, `/bombas` y `/kits` devuelven la lista completa, como siempre. Con `por_pagina`, devuelven un objeto con una página de la lista y los datos para armar el paginador. Se combina con los filtros: el total cuenta solo lo que cumple los filtros.
+Sin `por_pagina`, `/bombas` y `/kits` devuelven la lista completa, como siempre. Con `por_pagina`, devuelven un objeto con la página en `items` y los datos para armar el paginador en `paginacion`. Se combina con los filtros: `total_items` cuenta solo lo que cumple los filtros.
 
 Ejemplo: `/kits?categoria=humedos&por_pagina=20&pagina=2`
 
 ```json
 {
   "items": [ { "id": 77, "slug": "476-194-351", "kit_codigo": "476-194-351" } ],
-  "total": 45,
-  "pagina": 2,
-  "por_pagina": 20,
-  "paginas": 3,
-  "anterior": 1,
-  "siguiente": 3
+  "paginacion": {
+    "total_items": 45,
+    "total_paginas": 3,
+    "pagina": 2,
+    "por_pagina": 20,
+    "anterior": 1,
+    "siguiente": 3
+  }
 }
 ```
 
 | Campo | Tipo | Contenido |
 | --- | --- | --- |
 | `items` | lista | Elementos de la página, con la misma forma que en la lista completa; `[]` si la página no existe |
-| `total` | número | Total de elementos que cumplen los filtros |
-| `pagina` | número | Página entregada (la pedida; mínimo 1) |
-| `por_pagina` | número | Elementos por página aplicados (entre 1 y 100; un valor mayor se reduce a 100) |
-| `paginas` | número | Cantidad de páginas (mínimo 1, aunque no haya elementos) |
-| `anterior` | número o `null` | Página anterior; `null` en la primera. Si la página pedida no existe, apunta a la última real |
-| `siguiente` | número o `null` | Página siguiente; `null` en la última |
+| `paginacion` | objeto | Datos del paginador (campos siguientes) |
+| `paginacion.total_items` | número | Total de elementos que cumplen los filtros |
+| `paginacion.total_paginas` | número | Cantidad de páginas (mínimo 1, aunque no haya elementos) |
+| `paginacion.pagina` | número | Página entregada (la pedida; mínimo 1) |
+| `paginacion.por_pagina` | número | Elementos por página aplicados (entre 1 y 100; un valor mayor se reduce a 100) |
+| `paginacion.anterior` | número o `null` | Página anterior; `null` en la primera. Si la página pedida no existe, apunta a la última real |
+| `paginacion.siguiente` | número o `null` | Página siguiente; `null` en la última |
+
+En PHP: `$respuesta['items']` y `$respuesta['paginacion']['siguiente']`.
 
 Cada página se guarda en caché por separado, en la API y en el cliente. Si la API no responde, el cliente solo tiene respaldo de las páginas que ya se pidieron antes.
 
