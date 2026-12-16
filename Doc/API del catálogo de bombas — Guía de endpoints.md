@@ -1,6 +1,6 @@
 # API del catálogo de bombas — Guía de endpoints
 
-La API entrega el catálogo central de bombas, marcas y kits a cada sitio cliente, en JSON y solo lectura, autenticada con la Clave API del sitio. Esta guía describe cada endpoint de dbe-catalogo-api v2.30.0 para quien implemente un sitio consumidor.
+La API entrega el catálogo central de bombas, marcas y kits a cada sitio cliente, en JSON y solo lectura, autenticada con la Clave API del sitio. Esta guía describe cada endpoint de dbe-catalogo-api v2.30.1 para quien implemente un sitio consumidor.
 
 ## Inicio rápido
 
@@ -93,13 +93,12 @@ echo wp_kses_post($kit['kit_detalles'] ?? '');
 
 ### Paginación (`/bombas` y `/kits`)
 
-Sin `por_pagina`, `/bombas` y `/kits` devuelven la lista completa, como siempre. Con `por_pagina`, devuelven un objeto con la página en `items` y los datos para armar el paginador en `paginacion`. Se combina con los filtros: `total_items` cuenta solo lo que cumple los filtros.
+Sin `por_pagina`, `/bombas` y `/kits` devuelven la lista completa, como siempre. Con `por_pagina`, devuelven un objeto con los datos para armar el paginador en `paginacion` y la página en `items`. Se combina con los filtros: `total_items` cuenta solo lo que cumple los filtros.
 
 Ejemplo: `/kits?categoria=humedos&por_pagina=20&pagina=2`
 
 ```json
 {
-  "items": [ { "id": 77, "slug": "476-194-351", "kit_codigo": "476-194-351" } ],
   "paginacion": {
     "total_items": 45,
     "total_paginas": 3,
@@ -107,7 +106,8 @@ Ejemplo: `/kits?categoria=humedos&por_pagina=20&pagina=2`
     "por_pagina": 20,
     "anterior": 1,
     "siguiente": 3
-  }
+  },
+  "items": [ { "id": 77, "slug": "476-194-351", "kit_codigo": "476-194-351" } ]
 }
 ```
 

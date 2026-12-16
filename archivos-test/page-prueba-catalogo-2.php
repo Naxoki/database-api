@@ -39,7 +39,7 @@ $con_idioma = function ($ruta) use ($idioma) {
 $pagina_pedida = fn($parametro) => max(1, (int) ($_GET[$parametro] ?? 1));
 
 // Paginador: « Anterior · 1 2 3 · Siguiente ». Recibe la respuesta paginada de la API
-// ({items, paginacion: {total_items, total_paginas, pagina, por_pagina, anterior, siguiente}}) y el parámetro de la URL.
+// ({paginacion: {total_items, total_paginas, pagina, por_pagina, anterior, siguiente}, items}) y el parámetro de la URL.
 // add_query_arg() conserva los demás parámetros (categoria, buscar, idioma…).
 $paginador = function ($respuesta, $parametro) {
     $paginacion = $respuesta['paginacion'] ?? [];

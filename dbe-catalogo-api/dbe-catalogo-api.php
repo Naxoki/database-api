@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.30.0
+ * Version: 2.30.1
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.30.0');
+define('DBE_CAT_VERSION', '2.30.1');
 // Máximo de elementos por página en /bombas y /kits (?por_pagina=).
 define('DBE_CAT_POR_PAGINA_MAX', 100);
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
@@ -528,7 +528,7 @@ function dbe_cat_cache_limpiar() {
  * ================================================================== */
 // Paginación opcional de un listado (/bombas, /kits): ?por_pagina=12&pagina=2.
 // Sin ?por_pagina= devuelve la lista completa, como siempre. Con él, devuelve
-// {items, paginacion: {total_items, total_paginas, pagina, por_pagina, anterior, siguiente}}
+// {paginacion: {total_items, total_paginas, pagina, por_pagina, anterior, siguiente}, items}
 // y arma los resúmenes solo de los IDs de la página pedida.
 // anterior / siguiente: número de página o null si no hay. Una página fuera de rango trae items: [],
 // los totales reales, y anterior apunta a la última página real (para poder volver).
@@ -541,7 +541,6 @@ function dbe_cat_paginar(WP_REST_Request $req, array $ids, callable $armar) {
     $total      = count($ids);
     $paginas    = max(1, (int) ceil($total / $por_pagina));
     return [
-        'items'      => array_map($armar, array_slice($ids, ($pagina - 1) * $por_pagina, $por_pagina)),
         'paginacion' => [
             'total_items'   => $total,
             'total_paginas' => $paginas,
@@ -550,6 +549,7 @@ function dbe_cat_paginar(WP_REST_Request $req, array $ids, callable $armar) {
             'anterior'      => $pagina > 1 ? min($pagina - 1, $paginas) : null,
             'siguiente'     => $pagina < $paginas ? $pagina + 1 : null,
         ],
+        'items'      => array_map($armar, array_slice($ids, ($pagina - 1) * $por_pagina, $por_pagina)),
     ];
 }
 
