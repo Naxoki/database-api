@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.31.0
+ * Version: 2.32.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.31.0');
+define('DBE_CAT_VERSION', '2.32.0');
 // Máximo de elementos por página en /bombas y /kits (?por_pagina=).
 define('DBE_CAT_POR_PAGINA_MAX', 100);
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
@@ -101,7 +101,8 @@ function dbe_cat_publicados(array $ids) {
 function dbe_cat_query_bombas($sitio_id, array $extra = []) {
     $args = [
         'post_type' => 'bomba', 'post_status' => 'publish', 'posts_per_page' => -1,
-        'orderby' => 'title', 'order' => 'ASC', 'meta_query' => [], 'tax_query' => [],
+        // Orden manual (menu_order, el que guardan los plugins de arrastrar y soltar) y, a igual orden, por título.
+        'orderby' => ['menu_order' => 'ASC', 'title' => 'ASC'], 'meta_query' => [], 'tax_query' => [],
     ];
     // Las tres reglas se suman: la bomba debe cumplirlas todas.
     // Marcas incluidas (vacío = todas): si hay selección, el sitio solo ve las bombas de esas marcas.
@@ -132,12 +133,15 @@ function dbe_cat_bombas_visibles($sitio_id) {
     return $memo[$sitio_id];
 }
 
-// IDs publicados de un tipo de contenido, ordenados por título en orden natural (opcionalmente solo los de $solo_ids).
+// IDs publicados de un tipo de contenido (opcionalmente solo los de $solo_ids), en el orden manual (menu_order,
+// el que guardan los plugins de arrastrar y soltar) y, a igual orden, por título en orden natural.
+// Sin orden manual (todos en 0) queda igual que antes: por título.
 function dbe_cat_publicados_ordenados($tipo, array $solo_ids = []) {
     $args = ['post_type' => $tipo, 'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids'];
     if ($solo_ids) $args['post__in'] = $solo_ids;
     $ids = array_map('intval', get_posts($args));
-    usort($ids, fn($id_a, $id_b) => strnatcasecmp(get_the_title($id_a), get_the_title($id_b)));
+    usort($ids, fn($id_a, $id_b) => ((int) get_post_field('menu_order', $id_a) <=> (int) get_post_field('menu_order', $id_b))
+        ?: strnatcasecmp(get_the_title($id_a), get_the_title($id_b)));
     return $ids;
 }
 
@@ -938,6 +942,25 @@ foreach (['bomba_categoria', 'kit_categoria', 'marca_tecnologia'] as $taxonomia)
                 'accion' => 'actualizado', 'updated_at' => gmdate('c')]);
         });
     }
+}
+
+// Orden manual (arrastrar y soltar): los plugins de orden guardan menu_order por AJAX directo en la base de datos,
+// sin pasar por save_post, así que sin esto la API seguiría entregando el orden viejo hasta que venza la caché.
+// Acciones AJAX de Post Types Order / Category Order and Taxonomy Terms Order (update-custom-type-order*,
+// update-taxonomy-order) y de Simple Custom Post Order / Intuitive Custom Post Order (update-menu-order*).
+// Se registra al inicio (prioridad 1) y se ejecuta al terminar la petición, cuando el orden ya quedó guardado.
+foreach (['update-custom-type-order', 'update-custom-type-order-archive', 'update-taxonomy-order',
+          'update-menu-order', 'update-menu-order-tags'] as $accion_orden) {
+    add_action('wp_ajax_' . $accion_orden, function () {
+        if (!has_action('shutdown', 'dbe_cat_orden_cambiado')) add_action('shutdown', 'dbe_cat_orden_cambiado', 1);
+    }, 1);
+}
+
+// Limpia la caché y avisa a los sitios que cambió el orden (tipo "orden": el aviso no se refiere a un contenido).
+function dbe_cat_orden_cambiado() {
+    dbe_cat_cache_limpiar();
+    dbe_cat_avisar(dbe_cat_sitios_activos(), ['tipo' => 'orden', 'id' => 0, 'slug' => null,
+        'accion' => 'actualizado', 'updated_at' => gmdate('c')]);
 }
 
 // Imágenes y archivos (adjuntos): borrar o reemplazar uno cambia lo que entrega la API (una URL que deja de existir

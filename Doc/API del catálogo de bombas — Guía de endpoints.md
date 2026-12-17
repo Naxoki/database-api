@@ -178,7 +178,7 @@ Ejemplo: `/estado?idioma=en`
 
 ## GET /bombas
 
-Lista de las bombas que el sitio ve, ordenadas por modelo.
+Lista de las bombas que el sitio ve, en el orden manual del catálogo (arrastrar y soltar) y, a igual orden, por modelo.
 
 Ejemplo: `/bombas?categoria=metalicas&marca=fta-pump&idioma=en`
 
@@ -239,7 +239,7 @@ Trae todos los campos del resumen más:
 
 ## GET /kits
 
-Todos los kits publicados, tengan o no bombas, ordenados por código. Cada uno trae sus bombas visibles.
+Todos los kits publicados, tengan o no bombas, en el orden manual del catálogo y, a igual orden, por código. Cada uno trae sus bombas visibles.
 
 Ejemplo: `/kits?buscar=476194&categoria=humedos`
 
@@ -282,7 +282,7 @@ Trae los campos del resumen (incluido `kit_bombas`) más:
 
 ## GET /marcas
 
-Todas las marcas que permite la regla del sitio, tengan o no bombas, ordenadas por nombre. Cada una trae sus bombas visibles.
+Todas las marcas que permite la regla del sitio, tengan o no bombas, en el orden manual del catálogo y, a igual orden, por nombre. Cada una trae sus bombas visibles.
 
 Ejemplo: `/marcas?tecnologia=diafragma&idioma=en`
 
@@ -359,7 +359,7 @@ Ficha de una tecnología con las marcas que la usan. Ejemplo: `/tecnologias/diaf
 | `slug_base` | texto | Slug nativo, fijo entre idiomas |
 | `titulo` | texto | Nombre de la tecnología |
 | `descripcion` | texto o `null` | Descripción |
-| `marcas` | lista | `[{slug, titulo, logo, registro, descripcion, externa, enlace_fabricante}]`: marcas con esa tecnología que el sitio ve, ordenadas por nombre; `[]` si no hay. `logo` es la URL del primer logo o `null`; `descripcion` es la descripción corta de la marca o `null` |
+| `marcas` | lista | `[{slug, titulo, logo, registro, descripcion, externa, enlace_fabricante}]`: marcas con esa tecnología que el sitio ve, en el orden de `/marcas`; `[]` si no hay. `logo` es la URL del primer logo o `null`; `descripcion` es la descripción corta de la marca o `null` |
 
 Solo cuenta la tecnología exacta: no incluye las marcas asignadas únicamente a una tecnología hija. Para obtener la lista de tecnologías usa `/categorias`; para recibir las marcas con más datos, `/marcas?tecnologia=`.
 
