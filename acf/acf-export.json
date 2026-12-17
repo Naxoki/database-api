@@ -912,7 +912,7 @@
                         "default_value": "",
                         "maxlength": "",
                         "allow_in_bindings": 1,
-                        "rows": 3,
+                        "rows": "",
                         "placeholder": "",
                         "new_lines": "",
                         "parent_repeater": "field_bomba_fotos"
@@ -942,7 +942,7 @@
                         "default_value": "",
                         "maxlength": "",
                         "allow_in_bindings": 1,
-                        "rows": 3,
+                        "rows": "",
                         "placeholder": "",
                         "new_lines": "",
                         "parent_repeater": "field_bomba_fotos"
@@ -1549,7 +1549,7 @@
                         "default_value": "",
                         "maxlength": "",
                         "allow_in_bindings": 1,
-                        "rows": 3,
+                        "rows": "",
                         "placeholder": "",
                         "new_lines": "",
                         "parent_repeater": "field_bomba_tabs_esp_grupos"
@@ -1579,7 +1579,7 @@
                         "default_value": "",
                         "maxlength": "",
                         "allow_in_bindings": 1,
-                        "rows": 3,
+                        "rows": "",
                         "placeholder": "",
                         "new_lines": "",
                         "parent_repeater": "field_bomba_tabs_esp_grupos"
@@ -1870,7 +1870,7 @@
                                 "default_value": "",
                                 "maxlength": "",
                                 "allow_in_bindings": 1,
-                                "rows": 3,
+                                "rows": "",
                                 "placeholder": "",
                                 "new_lines": "",
                                 "parent_repeater": "field_bomba_tabs_img_imagenes"
@@ -1900,7 +1900,7 @@
                                 "default_value": "",
                                 "maxlength": "",
                                 "allow_in_bindings": 1,
-                                "rows": 3,
+                                "rows": "",
                                 "placeholder": "",
                                 "new_lines": "",
                                 "parent_repeater": "field_bomba_tabs_img_imagenes"
@@ -1955,7 +1955,7 @@
                 "default_value": "",
                 "maxlength": "",
                 "allow_in_bindings": 1,
-                "rows": 3,
+                "rows": "",
                 "placeholder": "",
                 "new_lines": ""
             },
@@ -2018,7 +2018,7 @@
                 "default_value": "",
                 "maxlength": "",
                 "placeholder": "",
-                "rows": 3,
+                "rows": "",
                 "new_lines": ""
             },
             {
@@ -2038,7 +2038,7 @@
                 "default_value": "",
                 "maxlength": "",
                 "allow_in_bindings": 1,
-                "rows": 3,
+                "rows": "",
                 "placeholder": "",
                 "new_lines": ""
             }
@@ -2089,7 +2089,7 @@
                 "default_value": "",
                 "maxlength": "",
                 "allow_in_bindings": 1,
-                "rows": 3,
+                "rows": "",
                 "placeholder": "",
                 "new_lines": ""
             },
@@ -2152,7 +2152,7 @@
                 "default_value": "",
                 "maxlength": "",
                 "allow_in_bindings": 1,
-                "rows": 3,
+                "rows": "",
                 "placeholder": "",
                 "new_lines": ""
             },
@@ -2173,7 +2173,7 @@
                 "default_value": "",
                 "maxlength": "",
                 "allow_in_bindings": 1,
-                "rows": 3,
+                "rows": "",
                 "placeholder": "",
                 "new_lines": ""
             }
@@ -2710,7 +2710,7 @@
                 "maxlength": "",
                 "allow_in_bindings": 1,
                 "placeholder": "",
-                "rows": 3,
+                "rows": "",
                 "new_lines": ""
             }
         ],
