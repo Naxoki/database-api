@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.30.1
+ * Version: 2.31.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.30.1');
+define('DBE_CAT_VERSION', '2.31.0');
 // Máximo de elementos por página en /bombas y /kits (?por_pagina=).
 define('DBE_CAT_POR_PAGINA_MAX', 100);
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
@@ -335,6 +335,15 @@ function dbe_cat_marca_color($id) {
     return sanitize_hex_color((string) get_field('marca_color', $id)) ?: null;
 }
 
+// Registro de la marca como el texto de su opción en el ACF ("®" o "™"); null si no está registrada o no se eligió.
+// Se lee la etiqueta del radio marca_registro (field_6b22db2ca2838): si cambia en el ACF, cambia en la API.
+function dbe_cat_marca_registro($marca_id) {
+    $valor = (string) get_field('marca_registro', $marca_id);
+    if ($valor === '' || $valor === 'no_registrada') return null;
+    $campo = function_exists('acf_get_field') ? acf_get_field('field_6b22db2ca2838') : null;
+    return dbe_cat_texto($campo['choices'][$valor] ?? '');
+}
+
 // Portadas de una marca como [{imagen, tipo}] (repeater marca_portada: marca_portada_imagen y el select marca_portada_tipo).
 function dbe_cat_marca_portadas($id) {
     $portadas = [];
@@ -361,17 +370,19 @@ function dbe_cat_marca_resumen($id) {
         'slug'         => dbe_cat_slug($id),
         'marca_titulo' => get_the_title($id),
         'marca_logo'   => dbe_cat_marca_logos($id)[0]['imagen'] ?? null,
+        'marca_registro'          => dbe_cat_marca_registro($id),
         'marca_externa'           => dbe_cat_marca_externa($id),
         'marca_enlace_fabricante' => dbe_cat_marca_enlace_fabricante($id),
     ];
 }
 
-// Marca en su forma mínima para enlazarla: [slug, titulo, logo, descripcion]
+// Marca en su forma mínima para enlazarla: [slug, titulo, logo, registro, descripcion, externa, enlace_fabricante]
 function dbe_cat_marca_enlace($marca_id) {
     return [
         'slug'        => dbe_cat_slug($marca_id),
         'titulo'      => get_the_title($marca_id),
         'logo'        => dbe_cat_marca_logos($marca_id)[0]['imagen'] ?? null,
+        'registro'    => dbe_cat_marca_registro($marca_id),
         'descripcion' => dbe_cat_texto(dbe_cat_campo('marca_descripcion_corta', $marca_id)),
         'externa'     => dbe_cat_marca_externa($marca_id),
         'enlace_fabricante' => dbe_cat_marca_enlace_fabricante($marca_id),

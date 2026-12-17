@@ -20,9 +20,11 @@
  * - Los textos largos (descripciones, notas) pueden traer <br>: se imprimen con wp_kses_post($texto ?? '').
  * - Las listas vienen siempre como lista ([] si no hay nada): se recorren con ?? [].
  * - Las URL de imágenes se usan tal cual llegan (con su ?v=).
+ * - El registro de marca (marca_registro; registro en la forma mínima) es «®», «™» o null: se pega al nombre
+ *   con ?? '' (aquí en <sup>), así una marca sin registro no muestra nada.
  * - Nunca llamar a la API desde JavaScript: la clave quedaría a la vista.
  *
- * Requiere dbe-catalogo-api v2.30.0+ (paginación {items, paginacion} en /bombas y /kits).
+ * Requiere dbe-catalogo-api v2.31.0+ (paginación {paginacion, items} en /bombas y /kits; registro de marca ® / ™).
  * Solo para pruebas: borrar la plantilla cuando se termine.
  */
 
@@ -134,7 +136,7 @@ $bombas           = $respuesta_bombas['items'] ?? [];
             <?php endif; ?>
             <strong><?php echo esc_html($bomba['bomba_titulo'] ?? ''); ?></strong><br>
             <?php echo esc_html($bomba['bomba_titulo_corto'] ?? ''); ?><br>
-            <small><?php echo esc_html($bomba['bomba_marca']['marca_titulo'] ?? ''); ?></small>
+            <small><?php echo esc_html(($bomba['bomba_marca']['marca_titulo'] ?? '') . ($bomba['bomba_marca']['marca_registro'] ?? '')); ?></small>
         </div>
     <?php endforeach; ?>
 </div>
@@ -247,7 +249,7 @@ $marcas = dbe_catalogo($con_idioma('marcas')) ?? [];
             <img src="<?php echo esc_url($marca['marca_logo']); ?>" alt="" style="max-height:40px;max-width:120px">
         <?php endif; ?>
         <div>
-            <strong style="color:<?php echo esc_attr($marca['marca_color'] ?? 'inherit'); ?>"><?php echo esc_html($marca['marca_titulo'] ?? ''); ?></strong><br>
+            <strong style="color:<?php echo esc_attr($marca['marca_color'] ?? 'inherit'); ?>"><?php echo esc_html($marca['marca_titulo'] ?? ''); ?><sup><?php echo esc_html($marca['marca_registro'] ?? ''); ?></sup></strong><br>
             <small>
                 <?php echo count($marca['bombas'] ?? []); ?> bomba(s)
                 <?php echo esc_html(implode(', ', array_column($marca['bombas'] ?? [], 'bomba_titulo'))); ?>
@@ -284,7 +286,7 @@ $imagen_por_tipo = function ($filas, $tipo) {
     <?php if ($logo) : ?>
         <img src="<?php echo esc_url($logo); ?>" alt="" style="max-height:60px">
     <?php endif; ?>
-    <h3><?php echo esc_html($ficha_marca['marca_titulo'] ?? ''); ?></h3>
+    <h3><?php echo esc_html($ficha_marca['marca_titulo'] ?? ''); ?><sup><?php echo esc_html($ficha_marca['marca_registro'] ?? ''); ?></sup></h3>
     <div><?php echo wp_kses_post($ficha_marca['marca_descripcion_larga'] ?? ''); ?></div>
     <?php if (!empty($ficha_marca['marca_enlace_fabricante'])) : ?>
         <p><a href="<?php echo esc_url($ficha_marca['marca_enlace_fabricante']); ?>" target="_blank" rel="noopener">Sitio del fabricante</a></p>
@@ -330,7 +332,7 @@ $ficha_tecnologia = $slug_tecnologia ? dbe_catalogo($con_idioma('tecnologias/' .
                 <?php if (!empty($marca['logo'])) : ?>
                     <img src="<?php echo esc_url($marca['logo']); ?>" alt="" style="max-height:30px;max-width:100px;vertical-align:middle">
                 <?php endif; ?>
-                <a href="<?php echo esc_url(add_query_arg('marca', $marca['slug'])); ?>"><?php echo esc_html($marca['titulo'] ?? ''); ?></a><br>
+                <a href="<?php echo esc_url(add_query_arg('marca', $marca['slug'])); ?>"><?php echo esc_html($marca['titulo'] ?? ''); ?><sup><?php echo esc_html($marca['registro'] ?? ''); ?></sup></a><br>
                 <?php echo wp_kses_post($marca['descripcion'] ?? ''); ?>
             </li>
         <?php endforeach; ?>
