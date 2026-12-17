@@ -2260,7 +2260,7 @@
                 "conditional_logic": 0,
                 "wrapper": {
                     "width": "",
-                    "class": "custom_field_triple",
+                    "class": "custom_field_triple custom_field_center",
                     "id": ""
                 },
                 "default_value": "",
@@ -2278,7 +2278,7 @@
                 "name": "marca_registro",
                 "aria-label": "",
                 "type": "radio",
-                "instructions": "Seleccione estado de la marca.",
+                "instructions": "",
                 "required": 0,
                 "conditional_logic": 0,
                 "wrapper": {
@@ -2296,7 +2296,7 @@
                 "allow_null": 0,
                 "other_choice": 0,
                 "allow_in_bindings": 0,
-                "layout": "vertical",
+                "layout": "horizontal",
                 "save_other_choice": 0
             },
             {
@@ -2430,7 +2430,7 @@
                         "max_size": "",
                         "mime_types": "",
                         "allow_in_bindings": 1,
-                        "preview_size": "medium",
+                        "preview_size": "thumbnail",
                         "parent_repeater": "field_marca_logo"
                     },
                     {
