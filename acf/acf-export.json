@@ -626,28 +626,6 @@
                 "rows_per_page": 20,
                 "sub_fields": [
                     {
-                        "key": "field_6b09e9965b0f7",
-                        "label": "ID del botón",
-                        "name": "bomba_botones_extras_id",
-                        "aria-label": "",
-                        "type": "text",
-                        "instructions": "",
-                        "required": 0,
-                        "conditional_logic": 0,
-                        "wrapper": {
-                            "width": "",
-                            "class": "",
-                            "id": ""
-                        },
-                        "default_value": "",
-                        "maxlength": "",
-                        "allow_in_bindings": 0,
-                        "placeholder": "",
-                        "prepend": "",
-                        "append": "",
-                        "parent_repeater": "field_6b006933f98a8"
-                    },
-                    {
                         "key": "field_6b006933f98a9",
                         "label": "Título (ES)",
                         "name": "bomba_botones_extras_titulo_es",
@@ -724,6 +702,28 @@
                         "default_value": "",
                         "allow_in_bindings": 0,
                         "placeholder": "",
+                        "parent_repeater": "field_6b006933f98a8"
+                    },
+                    {
+                        "key": "field_6b09e9965b0f7",
+                        "label": "ID del botón",
+                        "name": "bomba_botones_extras_id",
+                        "aria-label": "",
+                        "type": "text",
+                        "instructions": "",
+                        "required": 0,
+                        "conditional_logic": 0,
+                        "wrapper": {
+                            "width": "",
+                            "class": "",
+                            "id": ""
+                        },
+                        "default_value": "",
+                        "maxlength": "",
+                        "allow_in_bindings": 0,
+                        "placeholder": "",
+                        "prepend": "",
+                        "append": "",
                         "parent_repeater": "field_6b006933f98a8"
                     }
                 ]
