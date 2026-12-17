@@ -1644,7 +1644,7 @@
                                 "conditional_logic": 0,
                                 "wrapper": {
                                     "width": "",
-                                    "class": "custom_field_double",
+                                    "class": "custom_field_double custom_field_height",
                                     "id": ""
                                 },
                                 "return_format": "url",
@@ -2158,7 +2158,7 @@
                 "conditional_logic": 0,
                 "wrapper": {
                     "width": "",
-                    "class": "custom_field_triple",
+                    "class": "custom_field_triple custom_field_symbols",
                     "id": ""
                 },
                 "choices": {
@@ -2674,7 +2674,7 @@
                 "aria-label": "",
                 "type": "text",
                 "instructions": "",
-                "required": 1,
+                "required": 0,
                 "conditional_logic": [
                     [
                         {
