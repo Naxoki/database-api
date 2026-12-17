@@ -444,7 +444,7 @@
                 "label": "Descripción (ES)",
                 "name": "bomba_descripcion_es",
                 "aria-label": "",
-                "type": "textarea",
+                "type": "wysiwyg",
                 "instructions": "",
                 "required": 0,
                 "conditional_logic": [
@@ -462,18 +462,18 @@
                     "id": ""
                 },
                 "default_value": "",
-                "maxlength": "",
                 "allow_in_bindings": 0,
-                "rows": "",
-                "placeholder": "",
-                "new_lines": ""
+                "tabs": "visual",
+                "toolbar": "full",
+                "media_upload": 0,
+                "delay": 0
             },
             {
                 "key": "field_6b04397985998",
                 "label": "Descripción (EN)",
                 "name": "bomba_descripcion_en",
                 "aria-label": "",
-                "type": "textarea",
+                "type": "wysiwyg",
                 "instructions": "",
                 "required": 0,
                 "conditional_logic": [
@@ -491,18 +491,18 @@
                     "id": ""
                 },
                 "default_value": "",
-                "maxlength": "",
                 "allow_in_bindings": 0,
-                "rows": "",
-                "placeholder": "",
-                "new_lines": ""
+                "tabs": "visual",
+                "toolbar": "full",
+                "media_upload": 0,
+                "delay": 0
             },
             {
                 "key": "field_6b09e75068bc5",
                 "label": "Descripción larga (ES)",
                 "name": "bomba_descripcion_larga_es",
                 "aria-label": "",
-                "type": "textarea",
+                "type": "wysiwyg",
                 "instructions": "",
                 "required": 0,
                 "conditional_logic": [
@@ -520,18 +520,18 @@
                     "id": ""
                 },
                 "default_value": "",
-                "maxlength": "",
                 "allow_in_bindings": 0,
-                "rows": "",
-                "placeholder": "",
-                "new_lines": ""
+                "tabs": "visual",
+                "toolbar": "full",
+                "media_upload": 0,
+                "delay": 0
             },
             {
                 "key": "field_6b09e73768bc4",
                 "label": "Descripción larga (EN)",
                 "name": "bomba_descripcion_larga_en",
                 "aria-label": "",
-                "type": "textarea",
+                "type": "wysiwyg",
                 "instructions": "",
                 "required": 0,
                 "conditional_logic": [
@@ -549,11 +549,11 @@
                     "id": ""
                 },
                 "default_value": "",
-                "maxlength": "",
                 "allow_in_bindings": 0,
-                "rows": "",
-                "placeholder": "",
-                "new_lines": ""
+                "tabs": "visual",
+                "toolbar": "full",
+                "media_upload": 0,
+                "delay": 0
             },
             {
                 "key": "field_bomba_marca",
@@ -2432,7 +2432,7 @@
                 },
                 "default_value": "",
                 "allow_in_bindings": 1,
-                "tabs": "all",
+                "tabs": "visual",
                 "toolbar": "full",
                 "media_upload": 0,
                 "delay": 0
@@ -2461,7 +2461,7 @@
                 },
                 "default_value": "",
                 "allow_in_bindings": 1,
-                "tabs": "all",
+                "tabs": "visual",
                 "toolbar": "full",
                 "media_upload": 0,
                 "delay": 0
@@ -2875,7 +2875,7 @@
                 },
                 "default_value": "",
                 "allow_in_bindings": 1,
-                "tabs": "all",
+                "tabs": "visual",
                 "toolbar": "full",
                 "media_upload": 0,
                 "delay": 0
@@ -2904,7 +2904,7 @@
                 },
                 "default_value": "",
                 "allow_in_bindings": 1,
-                "tabs": "all",
+                "tabs": "visual",
                 "toolbar": "full",
                 "media_upload": 0,
                 "delay": 0
