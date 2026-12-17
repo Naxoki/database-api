@@ -230,7 +230,7 @@ Trae todos los campos del resumen más:
 | `bomba_descripcion_larga` | texto o `null` | Descripción extendida |
 | `bomba_nomenclatura` | texto o `null` | Nomenclatura del modelo (no se traduce) |
 | `bomba_botones_extras` | lista | `[{titulo, enlace, id}]`: botones adicionales; solo los que tienen enlace |
-| `bomba_galeria` | lista | `[{imagen, titulo, descripcion, boton}]`; `boton` es `{titulo, enlace}` o `null`. La primera imagen es la foto principal |
+| `bomba_galeria` | lista | `[{imagen, titulo, descripcion}]`. La primera imagen es la foto principal |
 | `bomba_grupos` | lista | `[{variante, tipo, items: [{etiqueta, valor, destacado}], nota}]`: grupos de especificaciones técnicas. `variante` es el título del grupo. `tipo` (siempre texto) es un identificador: `especificaciones`, `capacidades`, `construccion`, `dimensiones` o `adicional`, para agrupar o separar en pestañas. `destacado` (siempre booleano) marca los ítems que conviene resaltar |
 | `bomba_secciones` | lista | `[{titulo, imagenes: [{foto, titulo, descripcion}]}]`: secciones de imágenes (curvas, despiece, dimensiones…). `foto` es una URL o `null` |
 | `bomba_documentos` | lista | `[{titulo, imagen, archivo}]`: descargables; `imagen` es la portada o `null`; solo los que tienen archivo |

@@ -136,8 +136,7 @@ $estado = $pedir('estado');
                     <p>Categoría: <?php echo $h(implode(', ', array_column((array) ($f['bomba_categoria'] ?? []), 'titulo'))); ?></p>
                     <p>Galería:</p>
                     <ul><?php foreach ((array) ($f['bomba_galeria'] ?? []) as $g) : ?>
-                        <li><?php echo str_replace('&lt;br&gt;', '<br>', $h(($g['titulo'] ?? '') . ' — ' . ($g['descripcion'] ?? ''))); ?>
-                            <?php if (!empty($g['boton'])) echo ' [' . $h($g['boton']['titulo']) . ']'; ?></li>
+                        <li><?php echo str_replace('&lt;br&gt;', '<br>', $h(($g['titulo'] ?? '') . ' — ' . ($g['descripcion'] ?? ''))); ?></li>
                     <?php endforeach; ?></ul>
                     <p>Especificaciones:</p>
                     <ul><?php foreach ((array) ($f['bomba_grupos'] ?? []) as $e) : ?>

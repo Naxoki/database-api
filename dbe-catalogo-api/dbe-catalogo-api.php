@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.32.0
+ * Version: 2.33.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.32.0');
+define('DBE_CAT_VERSION', '2.33.0');
 // Máximo de elementos por página en /bombas y /kits (?por_pagina=).
 define('DBE_CAT_POR_PAGINA_MAX', 100);
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
@@ -472,12 +472,11 @@ function dbe_cat_bomba_completa($id) {
         'id'     => dbe_cat_texto($boton['bomba_botones_extras_id'] ?? ''),
     ], dbe_cat_filas(get_field('bomba_botones_extras', $id))), fn($item) => $item['enlace'] !== ''));
 
-    // Galería de imágenes con su botón opcional (textos en el idioma de la petición).
+    // Galería de imágenes (textos en el idioma de la petición).
     $datos['bomba_galeria'] = array_map(fn($foto) => [
         'imagen'      => dbe_cat_url_archivo($foto['bomba_galeria_imagen'] ?? '') ?: null,
         'titulo'      => dbe_cat_texto(dbe_cat_fila($foto, 'bomba_galeria_titulo')),
         'descripcion' => dbe_cat_texto(dbe_cat_fila($foto, 'bomba_galeria_descripcion')),
-        'boton'       => dbe_cat_boton($foto['bomba_imagen_boton_active'] ?? false, $foto['bomba_galeria_boton'] ?? null, 'bomba_galeria_boton_titulo', 'bomba_galeria_boton_enlace'),
     ], dbe_cat_filas(get_field('bomba_galeria', $id)));
 
     // Especificaciones (repeater "bomba_grupos"). Cada clave es el nombre ACF sin el prefijo del padre.

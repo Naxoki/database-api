@@ -192,8 +192,7 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
                     <p>Categoría: <?php echo esc_html(implode(', ', array_column((array) ($ficha_idioma['bomba_categoria'] ?? []), 'titulo'))); ?></p>
                     <p>Galería:</p>
                     <ul><?php foreach ((array) ($ficha_idioma['bomba_galeria'] ?? []) as $foto) : ?>
-                        <li><?php echo wp_kses_post(($foto['titulo'] ?? '') . ' — ' . ($foto['descripcion'] ?? '')); ?>
-                            <?php if (!empty($foto['boton'])) echo ' [' . esc_html($foto['boton']['titulo']) . ']'; ?></li>
+                        <li><?php echo wp_kses_post(($foto['titulo'] ?? '') . ' — ' . ($foto['descripcion'] ?? '')); ?></li>
                     <?php endforeach; ?></ul>
                     <p>Especificaciones:</p>
                     <ul><?php foreach ((array) ($ficha_idioma['bomba_grupos'] ?? []) as $grupo) : ?>
