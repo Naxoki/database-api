@@ -824,7 +824,7 @@
                         "max_size": "",
                         "mime_types": "",
                         "allow_in_bindings": 1,
-                        "preview_size": "thumbnail",
+                        "preview_size": "medium",
                         "parent_repeater": "field_bomba_fotos"
                     },
                     {
@@ -946,131 +946,6 @@
                         "placeholder": "",
                         "new_lines": "",
                         "parent_repeater": "field_bomba_fotos"
-                    },
-                    {
-                        "key": "field_6af49b3214cb2",
-                        "label": "Botón adicional (opcional)",
-                        "name": "bomba_imagen_boton_active",
-                        "aria-label": "",
-                        "type": "true_false",
-                        "instructions": "",
-                        "required": 0,
-                        "conditional_logic": 0,
-                        "wrapper": {
-                            "width": "",
-                            "class": "custom_field_center custom_field_double",
-                            "id": ""
-                        },
-                        "message": "",
-                        "default_value": 0,
-                        "allow_in_bindings": 0,
-                        "ui": 0,
-                        "ui_on_text": "",
-                        "ui_off_text": "",
-                        "parent_repeater": "field_bomba_fotos"
-                    },
-                    {
-                        "key": "field_bomba_fotos_botones",
-                        "label": "Botón",
-                        "name": "bomba_galeria_boton",
-                        "aria-label": "",
-                        "type": "group",
-                        "instructions": "",
-                        "required": 0,
-                        "conditional_logic": [
-                            [
-                                {
-                                    "field": "field_6af49b3214cb2",
-                                    "operator": "==",
-                                    "value": "1"
-                                }
-                            ]
-                        ],
-                        "wrapper": {
-                            "width": "",
-                            "class": "",
-                            "id": ""
-                        },
-                        "layout": "block",
-                        "parent_repeater": "field_bomba_fotos",
-                        "sub_fields": [
-                            {
-                                "key": "field_6af49bfd14cb3",
-                                "label": "Título (ES)",
-                                "name": "bomba_galeria_boton_titulo_es",
-                                "aria-label": "",
-                                "type": "text",
-                                "instructions": "",
-                                "required": 0,
-                                "conditional_logic": [
-                                    [
-                                        {
-                                            "field": "field_6aff7aa87f841",
-                                            "operator": "==",
-                                            "value": "es"
-                                        }
-                                    ]
-                                ],
-                                "wrapper": {
-                                    "width": "",
-                                    "class": "custom_field_double",
-                                    "id": ""
-                                },
-                                "default_value": "",
-                                "maxlength": "",
-                                "allow_in_bindings": 0,
-                                "placeholder": "",
-                                "prepend": "",
-                                "append": ""
-                            },
-                            {
-                                "key": "field_6af49bfd14cb3_en",
-                                "label": "Título (EN)",
-                                "name": "bomba_galeria_boton_titulo_en",
-                                "aria-label": "",
-                                "type": "text",
-                                "instructions": "",
-                                "required": 0,
-                                "conditional_logic": [
-                                    [
-                                        {
-                                            "field": "field_6aff7aa87f841",
-                                            "operator": "==",
-                                            "value": "en"
-                                        }
-                                    ]
-                                ],
-                                "wrapper": {
-                                    "width": "",
-                                    "class": "custom_field_double",
-                                    "id": ""
-                                },
-                                "default_value": "",
-                                "maxlength": "",
-                                "allow_in_bindings": 0,
-                                "placeholder": "",
-                                "prepend": "",
-                                "append": ""
-                            },
-                            {
-                                "key": "field_6af49c1914cb4",
-                                "label": "Enlace",
-                                "name": "bomba_galeria_boton_enlace",
-                                "aria-label": "",
-                                "type": "url",
-                                "instructions": "",
-                                "required": 0,
-                                "conditional_logic": 0,
-                                "wrapper": {
-                                    "width": "",
-                                    "class": "custom_field_double",
-                                    "id": ""
-                                },
-                                "default_value": "",
-                                "allow_in_bindings": 0,
-                                "placeholder": ""
-                            }
-                        ]
                     }
                 ]
             },
@@ -1106,7 +981,7 @@
                     "class": "",
                     "id": ""
                 },
-                "layout": "table",
+                "layout": "block",
                 "pagination": 0,
                 "min": 0,
                 "max": 0,
@@ -1782,7 +1657,7 @@
                                 "max_size": "",
                                 "mime_types": "",
                                 "allow_in_bindings": 1,
-                                "preview_size": "thumbnail",
+                                "preview_size": "medium",
                                 "parent_repeater": "field_bomba_tabs_img_imagenes"
                             },
                             {
