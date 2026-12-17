@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.33.0
+ * Version: 2.34.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.33.0');
+define('DBE_CAT_VERSION', '2.34.0');
 // Máximo de elementos por página en /bombas y /kits (?por_pagina=).
 define('DBE_CAT_POR_PAGINA_MAX', 100);
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
@@ -101,8 +101,8 @@ function dbe_cat_publicados(array $ids) {
 function dbe_cat_query_bombas($sitio_id, array $extra = []) {
     $args = [
         'post_type' => 'bomba', 'post_status' => 'publish', 'posts_per_page' => -1,
-        // Orden manual (menu_order, el que guardan los plugins de arrastrar y soltar) y, a igual orden, por título.
-        'orderby' => ['menu_order' => 'ASC', 'title' => 'ASC'], 'meta_query' => [], 'tax_query' => [],
+        // Orden manual descendente y, a igual orden, por título.
+        'orderby' => ['menu_order' => 'DESC', 'title' => 'ASC'], 'meta_query' => [], 'tax_query' => [],
     ];
     // Las tres reglas se suman: la bomba debe cumplirlas todas.
     // Marcas incluidas (vacío = todas): si hay selección, el sitio solo ve las bombas de esas marcas.
@@ -133,14 +133,14 @@ function dbe_cat_bombas_visibles($sitio_id) {
     return $memo[$sitio_id];
 }
 
-// IDs publicados de un tipo de contenido (opcionalmente solo los de $solo_ids), en el orden manual (menu_order,
-// el que guardan los plugins de arrastrar y soltar) y, a igual orden, por título en orden natural.
+// IDs publicados de un tipo de contenido (opcionalmente solo los de $solo_ids), en el orden manual descendente  y, a igual orden, por título en orden natural.
+// Los tipos de contenido van en DESC; las taxonomías, en ASC (ver /categorias).
 // Sin orden manual (todos en 0) queda igual que antes: por título.
 function dbe_cat_publicados_ordenados($tipo, array $solo_ids = []) {
     $args = ['post_type' => $tipo, 'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids'];
     if ($solo_ids) $args['post__in'] = $solo_ids;
     $ids = array_map('intval', get_posts($args));
-    usort($ids, fn($id_a, $id_b) => ((int) get_post_field('menu_order', $id_a) <=> (int) get_post_field('menu_order', $id_b))
+    usort($ids, fn($id_a, $id_b) => ((int) get_post_field('menu_order', $id_b) <=> (int) get_post_field('menu_order', $id_a))
         ?: strnatcasecmp(get_the_title($id_a), get_the_title($id_b)));
     return $ids;
 }
@@ -781,7 +781,8 @@ add_action('rest_api_init', function () {
     dbe_cat_ruta('/categorias', function () {
         // Formatea los términos de una taxonomía (la foto solo existe en las de bomba; la descripción larga, en las categorías).
         $formatear = function ($taxonomia, $con_foto, $con_larga = true) {
-            $terminos = get_terms(['taxonomy' => $taxonomia, 'hide_empty' => false]);
+            // Las taxonomías van en orden ascendente (los tipos de contenido, en descendente).
+            $terminos = get_terms(['taxonomy' => $taxonomia, 'hide_empty' => false, 'order' => 'ASC']);
             if (is_wp_error($terminos)) return [];
             return array_map(fn($termino) => array_filter([
                 'slug'        => dbe_cat_slug_termino($termino),
