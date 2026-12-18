@@ -2667,6 +2667,131 @@
                 "preview_size": "thumbnail"
             },
             {
+                "key": "field_6b0458beed38a",
+                "label": "Botón extras",
+                "name": "kit_botones_extras",
+                "aria-label": "",
+                "type": "repeater",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": 0,
+                "wrapper": {
+                    "width": "",
+                    "class": "",
+                    "id": ""
+                },
+                "layout": "table",
+                "pagination": 0,
+                "min": 0,
+                "max": 0,
+                "collapsed": "",
+                "button_label": "Agregar botón",
+                "rows_per_page": 20,
+                "sub_fields": [
+                    {
+                        "key": "field_6b2575462ff77",
+                        "label": "Título (ES)",
+                        "name": "kit_botones_extras_titulo_es",
+                        "aria-label": "",
+                        "type": "text",
+                        "instructions": "",
+                        "required": 0,
+                        "conditional_logic": [
+                            [
+                                {
+                                    "field": "field_kit_selector_idioma",
+                                    "operator": "==",
+                                    "value": "es"
+                                }
+                            ]
+                        ],
+                        "wrapper": {
+                            "width": "",
+                            "class": "",
+                            "id": ""
+                        },
+                        "default_value": "",
+                        "maxlength": "",
+                        "allow_in_bindings": 0,
+                        "placeholder": "",
+                        "prepend": "",
+                        "append": "",
+                        "parent_repeater": "field_6b0458beed38a"
+                    },
+                    {
+                        "key": "field_6b25756e2ff79",
+                        "label": "Título (EN)",
+                        "name": "kit_botones_extras_titulo_en",
+                        "aria-label": "",
+                        "type": "text",
+                        "instructions": "",
+                        "required": 0,
+                        "conditional_logic": [
+                            [
+                                {
+                                    "field": "field_kit_selector_idioma",
+                                    "operator": "==",
+                                    "value": "en"
+                                }
+                            ]
+                        ],
+                        "wrapper": {
+                            "width": "",
+                            "class": "",
+                            "id": ""
+                        },
+                        "default_value": "",
+                        "maxlength": "",
+                        "allow_in_bindings": 0,
+                        "placeholder": "",
+                        "prepend": "",
+                        "append": "",
+                        "parent_repeater": "field_6b0458beed38a"
+                    },
+                    {
+                        "key": "field_6b2575872ff7a",
+                        "label": "Enlace",
+                        "name": "kit_botones_extras_enlace",
+                        "aria-label": "",
+                        "type": "url",
+                        "instructions": "",
+                        "required": 0,
+                        "conditional_logic": 0,
+                        "wrapper": {
+                            "width": "",
+                            "class": "",
+                            "id": ""
+                        },
+                        "default_value": "",
+                        "allow_in_bindings": 0,
+                        "placeholder": "",
+                        "parent_repeater": "field_6b0458beed38a"
+                    },
+                    {
+                        "key": "field_6b2575a72ff7b",
+                        "label": "ID botón",
+                        "name": "kit_botones_extras_id",
+                        "aria-label": "",
+                        "type": "text",
+                        "instructions": "",
+                        "required": 0,
+                        "conditional_logic": 0,
+                        "wrapper": {
+                            "width": "",
+                            "class": "",
+                            "id": ""
+                        },
+                        "default_value": "",
+                        "maxlength": "",
+                        "allow_in_bindings": 0,
+                        "placeholder": "",
+                        "prepend": "",
+                        "append": "",
+                        "parent_repeater": "field_6b0458beed38a"
+                    }
+                ]
+            },
+            {
                 "key": "field_kit_codigo",
                 "label": "Descripción (ES)",
                 "name": "kit_descripcion_es",
@@ -2725,132 +2850,6 @@
                 "append": ""
             },
             {
-                "key": "field_6b045849ed389",
-                "label": "Botón adicional (opcional)",
-                "name": "kit_boton_active",
-                "aria-label": "",
-                "type": "true_false",
-                "instructions": "",
-                "required": 0,
-                "conditional_logic": 0,
-                "wrapper": {
-                    "width": "",
-                    "class": "custom_field_center custom_field_height",
-                    "id": ""
-                },
-                "message": "",
-                "default_value": 0,
-                "allow_in_bindings": 0,
-                "ui": 0,
-                "ui_on_text": "",
-                "ui_off_text": ""
-            },
-            {
-                "key": "field_6b0458beed38a",
-                "label": "Botón",
-                "name": "kit_adicional_boton",
-                "aria-label": "",
-                "type": "group",
-                "instructions": "",
-                "required": 0,
-                "conditional_logic": [
-                    [
-                        {
-                            "field": "field_6b045849ed389",
-                            "operator": "==",
-                            "value": "1"
-                        }
-                    ]
-                ],
-                "wrapper": {
-                    "width": "",
-                    "class": "",
-                    "id": ""
-                },
-                "layout": "block",
-                "sub_fields": [
-                    {
-                        "key": "field_6b045938ed38c",
-                        "label": "Título (ES)",
-                        "name": "kit_adicional_boton_titulo_es",
-                        "aria-label": "",
-                        "type": "text",
-                        "instructions": "",
-                        "required": 0,
-                        "conditional_logic": [
-                            [
-                                {
-                                    "field": "field_kit_selector_idioma",
-                                    "operator": "==",
-                                    "value": "es"
-                                }
-                            ]
-                        ],
-                        "wrapper": {
-                            "width": "",
-                            "class": "custom_field_double",
-                            "id": ""
-                        },
-                        "default_value": "",
-                        "maxlength": "",
-                        "allow_in_bindings": 0,
-                        "placeholder": "",
-                        "prepend": "",
-                        "append": ""
-                    },
-                    {
-                        "key": "field_6b045978ed38d",
-                        "label": "Título (EN)",
-                        "name": "kit_adicional_boton_titulo_en",
-                        "aria-label": "",
-                        "type": "text",
-                        "instructions": "",
-                        "required": 0,
-                        "conditional_logic": [
-                            [
-                                {
-                                    "field": "field_kit_selector_idioma",
-                                    "operator": "==",
-                                    "value": "en"
-                                }
-                            ]
-                        ],
-                        "wrapper": {
-                            "width": "",
-                            "class": "custom_field_double",
-                            "id": ""
-                        },
-                        "default_value": "",
-                        "maxlength": "",
-                        "allow_in_bindings": 0,
-                        "placeholder": "",
-                        "prepend": "",
-                        "append": ""
-                    },
-                    {
-                        "key": "field_6b04598aed38e",
-                        "label": "Enlace",
-                        "name": "kit_adicional_boton_enlace",
-                        "aria-label": "",
-                        "type": "text",
-                        "instructions": "",
-                        "required": 0,
-                        "conditional_logic": 0,
-                        "wrapper": {
-                            "width": "",
-                            "class": "custom_field_double",
-                            "id": ""
-                        },
-                        "default_value": "",
-                        "maxlength": "",
-                        "allow_in_bindings": 0,
-                        "placeholder": "",
-                        "prepend": "",
-                        "append": ""
-                    }
-                ]
-            },
-            {
                 "key": "field_kit_descripcion",
                 "label": "Detalles (ES)",
                 "name": "kit_detalles_es",
@@ -2869,7 +2868,7 @@
                 ],
                 "wrapper": {
                     "width": "",
-                    "class": "",
+                    "class": "custom_wysiwyg_small",
                     "id": ""
                 },
                 "default_value": "",
@@ -2898,7 +2897,7 @@
                 ],
                 "wrapper": {
                     "width": "",
-                    "class": "",
+                    "class": "custom_wysiwyg_small",
                     "id": ""
                 },
                 "default_value": "",
