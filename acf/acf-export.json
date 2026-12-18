@@ -1000,7 +1000,7 @@
                         "conditional_logic": 0,
                         "wrapper": {
                             "width": "",
-                            "class": "",
+                            "class": "custom_field_triple",
                             "id": ""
                         },
                         "return_format": "url",
@@ -1035,7 +1035,7 @@
                         ],
                         "wrapper": {
                             "width": "",
-                            "class": "",
+                            "class": "custom_field_triple",
                             "id": ""
                         },
                         "default_value": "",
@@ -1065,7 +1065,7 @@
                         ],
                         "wrapper": {
                             "width": "",
-                            "class": "",
+                            "class": "custom_field_triple",
                             "id": ""
                         },
                         "default_value": "",
@@ -1087,7 +1087,7 @@
                         "conditional_logic": 0,
                         "wrapper": {
                             "width": "",
-                            "class": "",
+                            "class": "custom_field_triple",
                             "id": ""
                         },
                         "return_format": "url",
@@ -1418,7 +1418,7 @@
                         ],
                         "wrapper": {
                             "width": "",
-                            "class": "",
+                            "class": "custom_field_textarea",
                             "id": ""
                         },
                         "default_value": "",
@@ -1448,7 +1448,7 @@
                         ],
                         "wrapper": {
                             "width": "",
-                            "class": "",
+                            "class": "custom_field_textarea",
                             "id": ""
                         },
                         "default_value": "",
@@ -1830,7 +1830,7 @@
                 "default_value": "",
                 "maxlength": "",
                 "allow_in_bindings": 1,
-                "rows": "",
+                "rows": 5,
                 "placeholder": "",
                 "new_lines": ""
             },
@@ -1892,8 +1892,9 @@
                 },
                 "default_value": "",
                 "maxlength": "",
+                "allow_in_bindings": 1,
+                "rows": 5,
                 "placeholder": "",
-                "rows": "",
                 "new_lines": ""
             },
             {
@@ -1913,7 +1914,7 @@
                 "default_value": "",
                 "maxlength": "",
                 "allow_in_bindings": 1,
-                "rows": "",
+                "rows": 5,
                 "placeholder": "",
                 "new_lines": ""
             }
@@ -1939,9 +1940,8 @@
         "description": "",
         "show_in_rest": 0,
         "display_title": "",
-        "enable_acf_abilities": true,
-        "ai_description": "",
-        "allow_ai_access": false
+        "enable_acf_abilities": 1,
+        "ai_description": ""
     },
     {
         "key": "group_kit_categoria",
@@ -1964,7 +1964,7 @@
                 "default_value": "",
                 "maxlength": "",
                 "allow_in_bindings": 1,
-                "rows": "",
+                "rows": 5,
                 "placeholder": "",
                 "new_lines": ""
             },
@@ -2027,7 +2027,7 @@
                 "default_value": "",
                 "maxlength": "",
                 "allow_in_bindings": 1,
-                "rows": "",
+                "rows": 5,
                 "placeholder": "",
                 "new_lines": ""
             },
@@ -2048,7 +2048,7 @@
                 "default_value": "",
                 "maxlength": "",
                 "allow_in_bindings": 1,
-                "rows": "",
+                "rows": 5,
                 "placeholder": "",
                 "new_lines": ""
             }
@@ -2074,9 +2074,8 @@
         "description": "",
         "show_in_rest": 0,
         "display_title": "",
-        "enable_acf_abilities": true,
-        "ai_description": "",
-        "allow_ai_access": false
+        "enable_acf_abilities": 1,
+        "ai_description": ""
     },
     {
         "key": "group_marca",
@@ -2585,7 +2584,7 @@
                 "maxlength": "",
                 "allow_in_bindings": 1,
                 "placeholder": "",
-                "rows": "",
+                "rows": 5,
                 "new_lines": ""
             }
         ],
