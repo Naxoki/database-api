@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.35.0
+ * Version: 2.36.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.35.0');
+define('DBE_CAT_VERSION', '2.36.0');
 // Máximo de elementos por página en /bombas y /kits (?por_pagina=).
 define('DBE_CAT_POR_PAGINA_MAX', 100);
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
@@ -358,12 +358,14 @@ function dbe_cat_marca_portadas($id) {
     return $portadas;
 }
 
-// Botón opcional (grupo con título traducible y enlace): null si el interruptor está apagado o no hay enlace.
-function dbe_cat_boton($activo, $grupo, $base_titulo, $base_enlace) {
-    if (empty($activo) || !is_array($grupo)) return null;
-    $enlace = trim((string) ($grupo[$base_enlace] ?? ''));
-    if ($enlace === '') return null;
-    return ['titulo' => dbe_cat_texto(dbe_cat_fila($grupo, $base_titulo)), 'enlace' => $enlace];
+// Botones extras
+// $base es el nombre del repeater (bomba_botones_extras, kit_botones_extras): los subcampos lo llevan como prefijo.
+function dbe_cat_botones_extras($post_id, $base) {
+    return array_values(array_filter(array_map(fn($boton) => [
+        'titulo' => dbe_cat_texto(dbe_cat_fila($boton, $base . '_titulo')),
+        'enlace' => trim((string) ($boton[$base . '_enlace'] ?? '')),
+        'id'     => dbe_cat_texto($boton[$base . '_id'] ?? ''),
+    ], dbe_cat_filas(get_field($base, $post_id))), fn($item) => $item['enlace'] !== ''));
 }
 
 // Datos básicos de una marca (id, slug, nombre y primer logo).
@@ -467,11 +469,7 @@ function dbe_cat_bomba_completa($id) {
     $datos['bomba_descripcion']  = dbe_cat_html(dbe_cat_campo('bomba_descripcion', $id));
     $datos['bomba_descripcion_larga'] = dbe_cat_html(dbe_cat_campo('bomba_descripcion_larga', $id));
     $datos['bomba_nomenclatura'] = dbe_cat_texto(get_field('bomba_nomenclatura', $id));
-    $datos['bomba_botones_extras'] = array_values(array_filter(array_map(fn($boton) => [
-        'titulo' => dbe_cat_texto(dbe_cat_fila($boton, 'bomba_botones_extras_titulo')),
-        'enlace' => trim((string) ($boton['bomba_botones_extras_enlace'] ?? '')),
-        'id'     => dbe_cat_texto($boton['bomba_botones_extras_id'] ?? ''),
-    ], dbe_cat_filas(get_field('bomba_botones_extras', $id))), fn($item) => $item['enlace'] !== ''));
+    $datos['bomba_botones_extras'] = dbe_cat_botones_extras($id, 'bomba_botones_extras');
 
     // Galería de imágenes (textos en el idioma de la petición).
     $datos['bomba_galeria'] = array_map(fn($foto) => [
@@ -706,8 +704,8 @@ add_action('rest_api_init', function () {
         $datos = dbe_cat_kit_resumen($kit->ID);
         $datos['idioma']       = dbe_cat_idioma();
         $datos['kit_detalles'] = dbe_cat_html(dbe_cat_campo('kit_detalles', $kit->ID));
-        // Botón adicional opcional: null si está apagado o sin enlace.
-        $datos['kit_boton']    = dbe_cat_boton(get_field('kit_boton_active', $kit->ID), get_field('kit_adicional_boton', $kit->ID), 'kit_adicional_boton_titulo', 'kit_adicional_boton_enlace');
+        // Botones extras (misma forma que en la bomba): [{titulo, enlace, id}], sin las filas sin enlace.
+        $datos['kit_botones_extras'] = dbe_cat_botones_extras($kit->ID, 'kit_botones_extras');
         // Solo las marcas y bombas del kit que este sitio puede ver.
         $datos['kit_marcas']   = array_map('dbe_cat_marca_resumen', dbe_cat_solo_marcas_visibles(dbe_cat_ids(get_field('kit_marcas', $kit->ID))));
         $datos['kit_bombas']   = dbe_cat_kit_bombas($kit->ID, $sitio_id);
