@@ -42,6 +42,9 @@
  *   deben salir todos los kits y todas las marcas que permite el sitio, aunque no tengan bombas
  *   (se ven con «[]»). Cada bomba enlaza a su ficha. Las fichas de kit y de marca muestran
  *   también sus bombas, kit_marcas, kits y marca_relacion (filtradas por las reglas del sitio).
+ * - Las fichas de bomba y de kit muestran sus botones extras (bomba_botones_extras; kit_botones_extras, v2.36.0+,
+ *   que reemplaza a kit_boton) y la comparación de idiomas muestra las descripciones de la bomba, que desde la
+ *   v2.35.0 son HTML del editor visual.
  *
  * Solo para pruebas: borrar la plantilla cuando se termine.
  */
@@ -66,6 +69,18 @@ $pedir = function ($ruta, $forzar = null) use ($idi) {
 $url = function (array $cambios) use ($idi, $sel_b, $sel_k, $sel_m, $sel_c, $sel_t) {
     $parametros = array_filter(array_merge(['idioma' => $idi, 'bomba' => $sel_b, 'kit' => $sel_k, 'marca' => $sel_m, 'categoria' => $sel_c, 'tecnologia' => $sel_t], $cambios), 'strlen');
     return esc_url(add_query_arg($parametros, get_permalink()));
+};
+// Muestra una lista de botones extras [{titulo, enlace, id}] con su id; $botones === null: la respuesta no trae el campo.
+$mostrar_botones = function ($botones) {
+    if ($botones === null) return '<em>no viene el campo (el catálogo es anterior)</em>';
+    if (!$botones) return '<em>sin botones ([])</em>';
+    $html = '';
+    foreach ((array) $botones as $boton) {
+        $html .= '<a href="' . esc_url($boton['enlace'] ?? '') . '" target="_blank" rel="noopener" style="display:inline-block;margin:0 .4rem .4rem 0;padding:.2rem .7rem;border:1px solid #888;text-decoration:none">'
+               . esc_html($boton['titulo'] ?? '(sin título)') . '</a>'
+               . '<small>id: ' . ($boton['id'] === null ? '<em>null</em>' : '<code>' . esc_html($boton['id']) . '</code>') . '</small> ';
+    }
+    return $html;
 };
 // Muestra cualquier dato como JSON legible.
 $json = function ($datos) {
@@ -178,7 +193,10 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
 
     <?php if ($sel_b) : ?>
         <h3>Ficha de bomba (/bombas/<?php echo esc_html($sel_b); ?>)</h3>
-        <?php $ficha = $pedir('bombas/' . $sel_b); echo $json($ficha); ?>
+        <?php $ficha = $pedir('bombas/' . $sel_b); ?>
+        <h4>Botones extras (bomba_botones_extras)</h4>
+        <p><?php echo $mostrar_botones(is_array($ficha) && array_key_exists('bomba_botones_extras', $ficha) ? $ficha['bomba_botones_extras'] : null); ?></p>
+        <?php echo $json($ficha); ?>
 
         <h3>Comparar idiomas — bomba <?php echo esc_html($sel_b); ?></h3>
         <table style="width:100%;border-collapse:collapse;font-size:13px" border="1" cellpadding="6">
@@ -190,6 +208,12 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
                     <p>Título corto: <?php echo esc_html($ficha_idioma['bomba_titulo_corto'] ?? ''); ?><br>
                        Título largo: <?php echo esc_html($ficha_idioma['bomba_titulo_largo'] ?? ''); ?></p>
                     <p>Categoría: <?php echo esc_html(implode(', ', array_column((array) ($ficha_idioma['bomba_categoria'] ?? []), 'titulo'))); ?></p>
+                    <p>Descripción (HTML):</p>
+                    <div><?php echo ($ficha_idioma['bomba_descripcion'] ?? null) === null ? '<em>null</em>' : wp_kses_post($ficha_idioma['bomba_descripcion']); ?></div>
+                    <p>Descripción larga (HTML):</p>
+                    <div><?php echo ($ficha_idioma['bomba_descripcion_larga'] ?? null) === null ? '<em>null</em>' : wp_kses_post($ficha_idioma['bomba_descripcion_larga']); ?></div>
+                    <p>Botones extras:</p>
+                    <p><?php echo $mostrar_botones($ficha_idioma['bomba_botones_extras'] ?? []); ?></p>
                     <p>Galería:</p>
                     <ul><?php foreach ((array) ($ficha_idioma['bomba_galeria'] ?? []) as $foto) : ?>
                         <li><?php echo wp_kses_post(($foto['titulo'] ?? '') . ' — ' . ($foto['descripcion'] ?? '')); ?></li>
@@ -246,6 +270,11 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
         <?php echo $mostrar_bombas(array_key_exists('kit_bombas', $ficha_k) ? $ficha_k['kit_bombas'] : null); ?>
         <h4>Marcas del kit (kit_marcas, solo las que el sitio ve)</h4>
         <p><?php echo $ficha_k['kit_marcas'] ?? [] ? esc_html(implode(', ', array_column((array) $ficha_k['kit_marcas'], 'marca_titulo'))) : '<em>sin marcas ([])</em>'; ?></p>
+        <h4>Botones extras del kit (kit_botones_extras)</h4>
+        <?php if (array_key_exists('kit_boton', $ficha_k)) : ?>
+            <p><strong>Aviso:</strong> la API aún entrega <code>kit_boton</code>; el catálogo no es v2.36.0 o superior.</p>
+        <?php endif; ?>
+        <p><?php echo $mostrar_botones(array_key_exists('kit_botones_extras', $ficha_k) ? $ficha_k['kit_botones_extras'] : null); ?></p>
         <?php echo $json($ficha_k); ?>
     <?php endif; ?>
 

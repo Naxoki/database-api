@@ -18,13 +18,18 @@
  * - Se pide con dbe_catalogo('ruta'): la función agrega la clave, la caché y el respaldo.
  * - Los textos pueden venir null: se imprimen con ?? '' (PHP 8.1+ avisa si se pasa null).
  * - Los textos largos (descripciones, notas) pueden traer <br>: se imprimen con wp_kses_post($texto ?? '').
+ * - Los campos del editor visual (bomba_descripcion, bomba_descripcion_larga, kit_detalles, marca_descripcion_larga)
+ *   ya traen sus etiquetas (<p>, listas…): se imprimen con wp_kses_post() dentro de un <div>, nunca dentro de un <p>.
+ * - Los botones extras (bomba_botones_extras, kit_botones_extras) son una lista [{titulo, enlace, id}]: siempre traen
+ *   enlace; titulo e id pueden venir null.
  * - Las listas vienen siempre como lista ([] si no hay nada): se recorren con ?? [].
  * - Las URL de imágenes se usan tal cual llegan (con su ?v=).
  * - El registro de marca (marca_registro; registro en la forma mínima) es «®», «™» o null: se pega al nombre
  *   con ?? '' (aquí en <sup>), así una marca sin registro no muestra nada.
  * - Nunca llamar a la API desde JavaScript: la clave quedaría a la vista.
  *
- * Requiere dbe-catalogo-api v2.31.0+ (paginación {paginacion, items} en /bombas y /kits; registro de marca ® / ™).
+ * Requiere dbe-catalogo-api v2.36.0+ (paginación {paginacion, items} en /bombas y /kits; registro de marca ® / ™;
+ * descripciones de bomba en HTML, v2.35.0; kit_botones_extras en lugar de kit_boton, v2.36.0).
  * Solo para pruebas: borrar la plantilla cuando se termine.
  */
 
@@ -39,6 +44,15 @@ $con_idioma = function ($ruta) use ($idioma) {
 
 // Página pedida en la URL de esta página (cada listado usa su propio parámetro: pagina_bombas, pagina_kits).
 $pagina_pedida = fn($parametro) => max(1, (int) ($_GET[$parametro] ?? 1));
+
+// Botones extras de una ficha ([{titulo, enlace, id}]): un enlace por botón; el id (si viene) va como atributo id.
+$botones_extras = function ($botones) {
+    foreach ($botones ?? [] as $boton) {
+        $atributo_id = !empty($boton['id']) ? ' id="' . esc_attr($boton['id']) . '"' : '';
+        echo '<a' . $atributo_id . ' href="' . esc_url($boton['enlace']) . '" style="display:inline-block;margin:0 .4rem .4rem 0;padding:.3rem .8rem;background:#222;color:#fff;text-decoration:none">'
+           . esc_html($boton['titulo'] ?? 'Ver más') . '</a>';
+    }
+};
 
 // Paginador: « Anterior · 1 2 3 · Siguiente ». Recibe la respuesta paginada de la API
 // ({paginacion: {total_items, total_paginas, pagina, por_pagina, anterior, siguiente}, items}) y el parámetro de la URL.
@@ -156,7 +170,11 @@ $ficha      = $slug_bomba ? dbe_catalogo($con_idioma('bombas/' . $slug_bomba)) :
     <p>No hay bomba para mostrar.</p>
 <?php else : ?>
     <h3><?php echo esc_html($ficha['bomba_titulo_largo'] ?? $ficha['bomba_titulo'] ?? ''); ?></h3>
-    <p><?php echo wp_kses_post($ficha['bomba_descripcion'] ?? ''); ?></p>
+    <div><?php echo wp_kses_post($ficha['bomba_descripcion'] ?? ''); ?></div>
+    <?php if (!empty($ficha['bomba_descripcion_larga'])) : ?>
+        <div><?php echo wp_kses_post($ficha['bomba_descripcion_larga']); ?></div>
+    <?php endif; ?>
+    <p><?php $botones_extras($ficha['bomba_botones_extras'] ?? []); ?></p>
 
     <h4>Especificaciones</h4>
     <?php foreach ($ficha['bomba_grupos'] ?? [] as $grupo) : ?>
@@ -230,9 +248,7 @@ $ficha_kit = $slug_kit ? dbe_catalogo($con_idioma('kits/' . $slug_kit)) : null;
         <img src="<?php echo esc_url($ficha_kit['kit_imagen']); ?>" alt="" style="max-height:150px">
     <?php endif; ?>
     <div><?php echo wp_kses_post($ficha_kit['kit_detalles'] ?? ''); ?></div>
-    <?php if (!empty($ficha_kit['kit_boton'])) : ?>
-        <p><a href="<?php echo esc_url($ficha_kit['kit_boton']['enlace']); ?>"><?php echo esc_html($ficha_kit['kit_boton']['titulo'] ?? 'Ver más'); ?></a></p>
-    <?php endif; ?>
+    <p><?php $botones_extras($ficha_kit['kit_botones_extras'] ?? []); ?></p>
     <p>Bombas: <?php echo esc_html(implode(', ', array_column($ficha_kit['kit_bombas'] ?? [], 'bomba_titulo'))); ?></p>
 <?php endif; ?>
 

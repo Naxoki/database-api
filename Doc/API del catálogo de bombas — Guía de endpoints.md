@@ -69,14 +69,14 @@ echo esc_html($bomba['bomba_titulo_corto'] ?? '');
 - Las bombas que aparecen dentro de una marca o un kit son siempre solo las visibles para el sitio.
 - Lo que el sitio no ve responde 404 en su ficha y no aparece en ningún listado.
 
-**Saltos de línea y escapado.** Las descripciones y notas traen `<br>` donde hay un salto de línea; nunca `\r` ni `\n`. `kit_detalles` y `marca_descripcion_larga` traen HTML del editor visual. Solo `sitio_codigo_extra` conserva sus saltos. La API no escapa los textos: hazlo al imprimirlos.
+**Saltos de línea y escapado.** Las descripciones y notas traen `<br>` donde hay un salto de línea; nunca `\r` ni `\n`. `kit_detalles`, `marca_descripcion_larga`, `bomba_descripcion` y `bomba_descripcion_larga` traen HTML del editor visual (con `<p>`, listas…): imprímelos dentro de un `<div>`, no de un `<p>`. Solo `sitio_codigo_extra` conserva sus saltos. La API no escapa los textos: hazlo al imprimirlos.
 
 ```php
 // WordPress: permite <br> y el HTML básico de una entrada; bloquea <script>
-echo wp_kses_post($bomba['bomba_descripcion'] ?? '');
+echo wp_kses_post($foto['descripcion'] ?? '');
 
 // PHP nativo
-echo str_replace('&lt;br&gt;', '<br>', htmlspecialchars($bomba['bomba_descripcion'] ?? '', ENT_QUOTES, 'UTF-8'));
+echo str_replace('&lt;br&gt;', '<br>', htmlspecialchars($foto['descripcion'] ?? '', ENT_QUOTES, 'UTF-8'));
 
 // En un atributo (alt, meta descripción): el <br> pasa a ser un espacio
 echo esc_attr(str_replace('<br>', ' ', $foto['descripcion'] ?? ''));
@@ -226,8 +226,8 @@ Trae todos los campos del resumen más:
 | Campo | Tipo | Contenido |
 | --- | --- | --- |
 | `idioma` | texto | Idioma aplicado |
-| `bomba_descripcion` | texto o `null` | Descripción |
-| `bomba_descripcion_larga` | texto o `null` | Descripción extendida |
+| `bomba_descripcion` | HTML o `null` | Descripción (editor visual) |
+| `bomba_descripcion_larga` | HTML o `null` | Descripción extendida (editor visual) |
 | `bomba_nomenclatura` | texto o `null` | Nomenclatura del modelo (no se traduce) |
 | `bomba_botones_extras` | lista | `[{titulo, enlace, id}]`: botones adicionales; solo los que tienen enlace |
 | `bomba_galeria` | lista | `[{imagen, titulo, descripcion}]`. La primera imagen es la foto principal |
@@ -277,7 +277,7 @@ Trae los campos del resumen (incluido `kit_bombas`) más:
 | --- | --- | --- |
 | `idioma` | texto | Idioma aplicado |
 | `kit_detalles` | HTML o `null` | Contenido del kit |
-| `kit_boton` | objeto o `null` | Botón opcional `{titulo, enlace}` |
+| `kit_botones_extras` | lista | `[{titulo, enlace, id}]`: botones adicionales; solo los que tienen enlace (desde v2.36.0; reemplaza a `kit_boton`) |
 | `kit_marcas` | lista | Resúmenes de las marcas del kit que el sitio ve: `{id, slug, marca_titulo, marca_logo, marca_registro, marca_externa, marca_enlace_fabricante}` |
 
 ## GET /marcas
