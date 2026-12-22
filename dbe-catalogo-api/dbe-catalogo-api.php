@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.36.0
+ * Version: 2.37.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.36.0');
+define('DBE_CAT_VERSION', '2.37.0');
 // Máximo de elementos por página en /bombas y /kits (?por_pagina=).
 define('DBE_CAT_POR_PAGINA_MAX', 100);
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
@@ -1145,60 +1145,6 @@ add_action('admin_footer', function () {
     }
     area.addEventListener('input', codificar);
     area.addEventListener('change', codificar);
-    codificar();
-})();
-</script>
-    <?php
-});
-
-/* ==================================================================
- * 11b. EDITORES VISUALES (wysiwyg) DE BOMBA, MARCA Y KIT: también viajan codificados
- * ================================================================== */
-// El firewall del hosting (ModSecurity/Imunify360) responde 403 a formularios con HTML que parece XSS
-// (estilos en línea, enlaces, tablas… que genera el editor con la barra completa). Igual que el código extra,
-// cada editor viaja como "b64:<base64>" y aquí se decodifica antes de guardar (prioridad 1: antes que ACF).
-add_filter('acf/update_value/type=wysiwyg', function ($valor, $post_id, $campo) {
-    if (!is_string($valor) || strpos($valor, DBE_CAT_PREFIJO_CODIFICADO) !== 0) return $valor;
-    $decodificado = base64_decode(substr($valor, strlen(DBE_CAT_PREFIJO_CODIFICADO)), true);
-    if ($decodificado !== false) return $decodificado;
-    dbe_cat_aviso_admin('error', 'El campo «' . ($campo['label'] ?? $campo['name'] ?? '') . '» llegó dañado y no se guardó; se mantuvo el anterior.');
-    return get_field($campo['key'], $post_id, false);
-}, 1, 3);
-
-// En las fichas de bomba, marca y kit: cada editor visual de ACF (de primer nivel) queda sin "name" y un
-// campo oculto con ese "name" lleva su HTML en base64. Se codifica justo antes de cada envío (la validación
-// AJAX de ACF y el guardado parten del evento submit). Sin TextEncoder, los campos viajan como siempre.
-add_action('admin_footer', function () {
-    $pantalla = get_current_screen();
-    if (!$pantalla || $pantalla->base !== 'post' || !in_array($pantalla->post_type, ['bomba', 'marca', 'kit'], true)) return;
-    ?>
-<script>
-(function () {
-    var prefijo = '<?php echo esc_js(DBE_CAT_PREFIJO_CODIFICADO); ?>';
-    if (!window.TextEncoder || !window.btoa) return;
-    var pares = [];
-    var areas = document.querySelectorAll('.acf-field-wysiwyg textarea.wp-editor-area[name^="acf["]');
-    for (var indice = 0; indice < areas.length; indice++) {
-        var area = areas[indice];
-        if (area.name.indexOf('acfcloneindex') !== -1) continue;   // plantillas de repeater: no se tocan
-        var oculto = document.createElement('input');
-        oculto.type = 'hidden';
-        oculto.name = area.name;
-        area.removeAttribute('name');
-        area.parentNode.insertBefore(oculto, area);
-        pares.push({ area: area, oculto: oculto });
-    }
-    if (!pares.length) return;
-    function codificar() {
-        if (window.tinymce && tinymce.triggerSave) tinymce.triggerSave();   // pasa el contenido del editor al textarea
-        pares.forEach(function (par) {
-            var bytes = new TextEncoder().encode(par.area.value), binario = '';
-            for (var posicion = 0; posicion < bytes.length; posicion++) binario += String.fromCharCode(bytes[posicion]);
-            par.oculto.value = par.area.value === '' ? '' : prefijo + btoa(binario);
-        });
-    }
-    // En fase de captura: corre antes que la validación de ACF y que el envío del formulario.
-    document.addEventListener('submit', codificar, true);
     codificar();
 })();
 </script>
