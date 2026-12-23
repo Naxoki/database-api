@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.37.0
+ * Version: 2.38.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.37.0');
+define('DBE_CAT_VERSION', '2.38.0');
 // Máximo de elementos por página en /bombas y /kits (?por_pagina=).
 define('DBE_CAT_POR_PAGINA_MAX', 100);
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
@@ -31,6 +31,8 @@ define('DBE_CAT_IDIOMA_BASE', 'es');
 define('DBE_CAT_NS', 'dbe-catalogo/v1');
 // Tipos de contenido que disparan avisos y entran en /cambios.
 define('DBE_CAT_TIPOS', ['bomba', 'marca', 'kit']);
+// Campo ACF del texto alternativo de las imágenes (grupo «Opciones imagenes»): imagen_alt_{idioma}, salvo el español (nativo).
+define('DBE_CAT_CAMPO_ALT', 'imagen_alt');
 
 // Migración desde la v1.x (una sola vez): conserva el registro de borrados que usa /cambios.
 if (get_option('dbe_catalogo_borrados', null) === null && is_array($dbe_viejo = get_option('catalogo_borrados', null))) {
@@ -324,12 +326,13 @@ function dbe_cat_terminos($post_id, $taxonomia, $con_descripcion = false) {
     ] + ($con_descripcion ? ['descripcion' => dbe_cat_termino_texto($termino, 'descripcion', $termino->description)] : []), $terminos);
 }
 
-// Logos de una marca como [{imagen, tipo}] (lee marca_logo_imagen o, si no existe, el nombre anterior "imagen"; tipo = valor del select marca_logo_tipo).
+// Logos de una marca como [{imagen, imagen_alt, tipo}] (lee marca_logo_imagen o, si no existe, el nombre anterior "imagen"; tipo = valor del select marca_logo_tipo).
 function dbe_cat_marca_logos($id) {
     $logos = [];
     foreach (dbe_cat_filas(get_field('marca_logo', $id)) as $fila) {
-        $imagen = dbe_cat_url_archivo($fila['marca_logo_imagen'] ?? ($fila['imagen'] ?? ''));
-        if ($imagen !== '') $logos[] = ['imagen' => $imagen, 'tipo' => dbe_cat_texto($fila['marca_logo_tipo'] ?? '')];
+        $valor  = $fila['marca_logo_imagen'] ?? ($fila['imagen'] ?? '');
+        $imagen = dbe_cat_url_archivo($valor);
+        if ($imagen !== '') $logos[] = ['imagen' => $imagen, 'imagen_alt' => dbe_cat_imagen_alt($valor), 'tipo' => dbe_cat_texto($fila['marca_logo_tipo'] ?? '')];
     }
     return $logos;
 }
@@ -348,12 +351,13 @@ function dbe_cat_marca_registro($marca_id) {
     return dbe_cat_texto($campo['choices'][$valor] ?? '');
 }
 
-// Portadas de una marca como [{imagen, tipo}] (repeater marca_portada: marca_portada_imagen y el select marca_portada_tipo).
+// Portadas de una marca como [{imagen, imagen_alt, tipo}] (repeater marca_portada: marca_portada_imagen y el select marca_portada_tipo).
 function dbe_cat_marca_portadas($id) {
     $portadas = [];
     foreach (dbe_cat_filas(get_field('marca_portada', $id)) as $fila) {
-        $imagen = dbe_cat_url_archivo($fila['marca_portada_imagen'] ?? '');
-        if ($imagen !== '') $portadas[] = ['imagen' => $imagen, 'tipo' => dbe_cat_texto($fila['marca_portada_tipo'] ?? '')];
+        $valor  = $fila['marca_portada_imagen'] ?? '';
+        $imagen = dbe_cat_url_archivo($valor);
+        if ($imagen !== '') $portadas[] = ['imagen' => $imagen, 'imagen_alt' => dbe_cat_imagen_alt($valor), 'tipo' => dbe_cat_texto($fila['marca_portada_tipo'] ?? '')];
     }
     return $portadas;
 }
@@ -371,23 +375,27 @@ function dbe_cat_botones_extras($post_id, $base) {
 // Datos básicos de una marca (id, slug, nombre y primer logo).
 function dbe_cat_marca_resumen($id) {
     if (!$id) return null;
+    $logo = dbe_cat_marca_logos($id)[0] ?? [];
     return [
         'id'           => (int) $id,
         'slug'         => dbe_cat_slug($id),
         'marca_titulo' => get_the_title($id),
-        'marca_logo'   => dbe_cat_marca_logos($id)[0]['imagen'] ?? null,
+        'marca_logo'   => $logo['imagen'] ?? null,
+        'marca_logo_alt' => $logo['imagen_alt'] ?? null,
         'marca_registro'          => dbe_cat_marca_registro($id),
         'marca_externa'           => dbe_cat_marca_externa($id),
         'marca_enlace_fabricante' => dbe_cat_marca_enlace_fabricante($id),
     ];
 }
 
-// Marca en su forma mínima para enlazarla: [slug, titulo, logo, registro, descripcion, externa, enlace_fabricante]
+// Marca en su forma mínima para enlazarla: [slug, titulo, logo, logo_alt, registro, descripcion, externa, enlace_fabricante]
 function dbe_cat_marca_enlace($marca_id) {
+    $logo = dbe_cat_marca_logos($marca_id)[0] ?? [];
     return [
         'slug'        => dbe_cat_slug($marca_id),
         'titulo'      => get_the_title($marca_id),
-        'logo'        => dbe_cat_marca_logos($marca_id)[0]['imagen'] ?? null,
+        'logo'        => $logo['imagen'] ?? null,
+        'logo_alt'    => $logo['imagen_alt'] ?? null,
         'registro'    => dbe_cat_marca_registro($marca_id),
         'descripcion' => dbe_cat_texto(dbe_cat_campo('marca_descripcion_corta', $marca_id)),
         'externa'     => dbe_cat_marca_externa($marca_id),
@@ -422,23 +430,51 @@ function dbe_cat_url_con_version($url) {
     return $url . (strpos($url, '?') === false ? '?' : '&') . 'v=' . wp_date('dmYHis', $fecha);
 }
 
-// Foto de la bomba: la primera imagen de la galería.
+// ID del adjunto de un campo de imagen (acepta URL, array de ACF o ID); 0 si no es de la Biblioteca de medios.
+// Los campos devuelven la URL, así que se busca el adjunto por ella (una vez por URL en cada petición).
+function dbe_cat_adjunto_id($valor) {
+    static $por_url = [];
+    if (is_array($valor))   return (int) ($valor['ID'] ?? ($valor['id'] ?? 0));
+    if (is_numeric($valor)) return (int) $valor;
+    $url = preg_replace('/[?#].*$/', '', trim((string) $valor));
+    if ($url === '') return 0;
+    if (!isset($por_url[$url])) $por_url[$url] = (int) attachment_url_to_postid($url);
+    return $por_url[$url];
+}
+
+// Texto alternativo de una imagen en el idioma de la petición: el español es el «Texto alternativo» nativo de
+// WordPress (_wp_attachment_image_alt) y los demás idiomas, el campo ACF imagen_alt_{idioma} del adjunto
+// (grupo «Opciones imagenes»), con respaldo al español. null si no hay texto o la imagen no es un adjunto.
+function dbe_cat_imagen_alt($valor) {
+    $adjunto_id = dbe_cat_adjunto_id($valor);
+    if (!$adjunto_id) return null;
+    $idioma = dbe_cat_idioma();
+    $alt    = $idioma !== DBE_CAT_IDIOMA_BASE ? get_field(DBE_CAT_CAMPO_ALT . '_' . $idioma, $adjunto_id) : '';
+    if (dbe_cat_vacio($alt)) $alt = get_post_meta($adjunto_id, '_wp_attachment_image_alt', true);
+    return dbe_cat_texto($alt);
+}
+
+// Foto de la bomba: la primera imagen de la galería, como {url, alt}.
 function dbe_cat_bomba_foto(array $galeria) {
     foreach ($galeria as $fila) {
-        if (!empty($fila['bomba_galeria_imagen'])) return dbe_cat_url_archivo($fila['bomba_galeria_imagen']);
+        if (!empty($fila['bomba_galeria_imagen'])) {
+            return ['url' => dbe_cat_url_archivo($fila['bomba_galeria_imagen']) ?: null, 'alt' => dbe_cat_imagen_alt($fila['bomba_galeria_imagen'])];
+        }
     }
-    return null;
+    return ['url' => null, 'alt' => null];
 }
 
 // Resumen de una bomba (el que se entrega en los listados).
 function dbe_cat_bomba_resumen($id) {
+    $foto = dbe_cat_bomba_foto(dbe_cat_filas(get_field('bomba_galeria', $id)));
     return [
         'id'                 => (int) $id,
         'slug'               => dbe_cat_slug($id),
         'bomba_titulo'       => get_the_title($id),
         'bomba_titulo_corto' => dbe_cat_texto(dbe_cat_campo('bomba_titulo_corto', $id)),
         'bomba_titulo_largo' => dbe_cat_texto(dbe_cat_campo('bomba_titulo_largo', $id)),
-        'bomba_foto'         => dbe_cat_bomba_foto(dbe_cat_filas(get_field('bomba_galeria', $id))),
+        'bomba_foto'         => $foto['url'],
+        'bomba_foto_alt'     => $foto['alt'],
         'bomba_marca'        => dbe_cat_marca_resumen((int) get_field('bomba_marca', $id)),
         'bomba_categoria'    => dbe_cat_terminos($id, 'bomba_categoria'),
         'updated_at'         => get_post_modified_time('c', true, $id),
@@ -447,12 +483,14 @@ function dbe_cat_bomba_resumen($id) {
 
 // Resumen de un kit (el que se entrega en los listados).
 function dbe_cat_kit_resumen($id) {
+    $imagen = get_field('kit_imagen', $id);
     return [
         'id'              => (int) $id,
         'slug'            => dbe_cat_slug($id),
         'kit_codigo'      => get_the_title($id),
         'kit_descripcion' => dbe_cat_texto(dbe_cat_campo('kit_descripcion', $id)),
-        'kit_imagen'      => dbe_cat_url_archivo(get_field('kit_imagen', $id)) ?: null,
+        'kit_imagen'      => dbe_cat_url_archivo($imagen) ?: null,
+        'kit_imagen_alt'  => dbe_cat_imagen_alt($imagen),
         'kit_categoria'   => dbe_cat_terminos($id, 'kit_categoria'),
         'updated_at'      => get_post_modified_time('c', true, $id),
     ];
@@ -474,6 +512,7 @@ function dbe_cat_bomba_completa($id) {
     // Galería de imágenes (textos en el idioma de la petición).
     $datos['bomba_galeria'] = array_map(fn($foto) => [
         'imagen'      => dbe_cat_url_archivo($foto['bomba_galeria_imagen'] ?? '') ?: null,
+        'imagen_alt'  => dbe_cat_imagen_alt($foto['bomba_galeria_imagen'] ?? ''),
         'titulo'      => dbe_cat_texto(dbe_cat_fila($foto, 'bomba_galeria_titulo')),
         'descripcion' => dbe_cat_texto(dbe_cat_fila($foto, 'bomba_galeria_descripcion')),
     ], dbe_cat_filas(get_field('bomba_galeria', $id)));
@@ -496,6 +535,7 @@ function dbe_cat_bomba_completa($id) {
         'titulo'   => dbe_cat_texto(dbe_cat_fila($seccion, 'bomba_secciones_titulo')),
         'imagenes' => array_map(fn($imagen) => [
             'foto'        => dbe_cat_url_archivo($imagen['bomba_secciones_imagenes_foto'] ?? '') ?: null,
+            'foto_alt'    => dbe_cat_imagen_alt($imagen['bomba_secciones_imagenes_foto'] ?? ''),
             'titulo'      => dbe_cat_texto(dbe_cat_fila($imagen, 'bomba_secciones_imagenes_titulo')),
             'descripcion' => dbe_cat_texto(dbe_cat_fila($imagen, 'bomba_secciones_imagenes_descripcion')),
         ], dbe_cat_filas($seccion['bomba_secciones_imagenes'] ?? [])),
@@ -505,6 +545,7 @@ function dbe_cat_bomba_completa($id) {
     $datos['bomba_documentos'] = array_values(array_filter(array_map(fn($documento) => [
         'titulo'  => dbe_cat_texto(dbe_cat_fila($documento, 'bomba_documento_titulo')),
         'imagen'  => dbe_cat_url_archivo($documento['bomba_documento_imagen'] ?? '') ?: null,
+        'imagen_alt' => dbe_cat_imagen_alt($documento['bomba_documento_imagen'] ?? ''),
         'archivo' => dbe_cat_url_archivo($documento['bomba_documento_archivo'] ?? ''),
     ], dbe_cat_filas(get_field('bomba_documentos', $id))), fn($item) => $item['archivo'] !== ''));
 
@@ -722,7 +763,9 @@ add_action('rest_api_init', function () {
         }
         return array_values(array_map(function ($marca_id) use ($sitio_id) {
             $datos = dbe_cat_marca_resumen($marca_id);
-            $datos['marca_portada']     = dbe_cat_marca_portadas($marca_id)[0]['imagen'] ?? null;   // primera portada
+            $portadas                   = dbe_cat_marca_portadas($marca_id);
+            $datos['marca_portada']     = $portadas[0]['imagen'] ?? null;       // primera portada
+            $datos['marca_portada_alt'] = $portadas[0]['imagen_alt'] ?? null;
             $datos['marca_color']       = dbe_cat_marca_color($marca_id);
             $datos['marca_descripcion_corta'] = dbe_cat_texto(dbe_cat_campo('marca_descripcion_corta', $marca_id));
             $datos['bomba_categoria']   = dbe_cat_terminos($marca_id, 'bomba_categoria');
@@ -742,10 +785,12 @@ add_action('rest_api_init', function () {
         }
         $id    = $marca->ID;
         $datos = dbe_cat_marca_resumen($id);
-        $datos['marca_logo']              = array_column(dbe_cat_marca_logos($id), 'imagen');   // solo las URL
-        $datos['marca_logos']             = dbe_cat_marca_logos($id);                           // con el tipo de cada logo
-        $datos['marca_portadas']          = dbe_cat_marca_portadas($id);                        // con el tipo de cada portada
+        $datos['marca_logos']             = dbe_cat_marca_logos($id);                           // con el alt y el tipo de cada logo
+        $datos['marca_logo']              = array_column($datos['marca_logos'], 'imagen');      // solo las URL
+        $datos['marca_logo_alt']          = array_column($datos['marca_logos'], 'imagen_alt');  // alt de cada logo, mismo orden
+        $datos['marca_portadas']          = dbe_cat_marca_portadas($id);                        // con el alt y el tipo de cada portada
         $datos['marca_portada']           = $datos['marca_portadas'][0]['imagen'] ?? null;      // primera portada (URL)
+        $datos['marca_portada_alt']       = $datos['marca_portadas'][0]['imagen_alt'] ?? null;
         $datos['idioma']                  = dbe_cat_idioma();
         $datos['marca_descripcion_corta'] = dbe_cat_texto(dbe_cat_campo('marca_descripcion_corta', $id));
         $datos['marca_descripcion_larga'] = dbe_cat_html(dbe_cat_campo('marca_descripcion_larga', $id));
@@ -791,6 +836,7 @@ add_action('rest_api_init', function () {
                 'descripcion_larga' => $con_larga ? dbe_cat_termino_texto($termino, 'descripcion_larga', '') : false,
                 'padre'       => $termino->parent ? (($padre = get_term($termino->parent)) && !is_wp_error($padre) ? dbe_cat_slug_termino($padre) : null) : null,
                 'foto'        => $con_foto ? (dbe_cat_url_archivo(get_field('bomba_categoria_foto', $termino)) ?: null) : false,
+                'foto_alt'    => $con_foto ? dbe_cat_imagen_alt(get_field('bomba_categoria_foto', $termino)) : false,
             ], fn($valor) => $valor !== false), $terminos);
         };
         return ['idioma' => dbe_cat_idioma(), 'bomba_categoria' => $formatear('bomba_categoria', true), 'kit_categoria' => $formatear('kit_categoria', false),
@@ -980,14 +1026,41 @@ function dbe_cat_adjuntos_nuevos($adjunto_id = null) {
 }
 add_action('add_attachment', 'dbe_cat_adjuntos_nuevos');
 
+// Adjuntos que se borran en esta petición: al borrarlos, WordPress también borra sus metadatos (el alt incluido),
+// y eso no debe sumar un aviso «actualizado» al «retirado».
+function dbe_cat_adjuntos_borrados($adjunto_id = null) {
+    static $borrados = [];
+    if ($adjunto_id !== null) $borrados[(int) $adjunto_id] = true;
+    return $borrados;
+}
+
 // Borrado de un adjunto desde la Biblioteca de medios.
-add_action('delete_attachment', fn($adjunto_id) => dbe_cat_adjunto_cambiado($adjunto_id, 'retirado'));
+add_action('delete_attachment', function ($adjunto_id) {
+    dbe_cat_adjuntos_borrados($adjunto_id);
+    dbe_cat_adjunto_cambiado($adjunto_id, 'retirado');
+});
 
 // Archivo de un adjunto existente reemplazado o editado (editor de imágenes, plugins de reemplazo, regenerar miniaturas).
 add_filter('wp_update_attachment_metadata', function ($metadatos, $adjunto_id) {
     if (!isset(dbe_cat_adjuntos_nuevos()[(int) $adjunto_id])) dbe_cat_adjunto_cambiado($adjunto_id, 'actualizado');
     return $metadatos;
 }, 10, 2);
+
+// Texto alternativo de una imagen editado (nativo en español o imagen_alt_{idioma} de ACF): cambia lo que entrega
+// la API (*_alt) sin pasar por save_post del contenido. update_metadata solo dispara estas acciones si el valor cambió.
+// Se ignoran los adjuntos recién subidos (todavía no están en ningún campo) y los que se están borrando.
+function dbe_cat_alt_cambiado($meta_id, $adjunto_id, $meta_clave) {
+    $claves = ['_wp_attachment_image_alt'];
+    foreach (DBE_CAT_IDIOMAS as $idioma) {
+        if ($idioma !== DBE_CAT_IDIOMA_BASE) $claves[] = DBE_CAT_CAMPO_ALT . '_' . $idioma;
+    }
+    if (!in_array($meta_clave, $claves, true)) return;
+    if (isset(dbe_cat_adjuntos_nuevos()[(int) $adjunto_id]) || isset(dbe_cat_adjuntos_borrados()[(int) $adjunto_id])) return;
+    dbe_cat_adjunto_cambiado($adjunto_id, 'actualizado');
+}
+add_action('added_post_meta', 'dbe_cat_alt_cambiado', 10, 3);
+add_action('updated_post_meta', 'dbe_cat_alt_cambiado', 10, 3);
+add_action('deleted_post_meta', fn($meta_ids, $adjunto_id, $meta_clave) => dbe_cat_alt_cambiado(0, $adjunto_id, $meta_clave), 10, 3);
 
 // Plugin «Enable Media Replace»: avisa al terminar el reemplazo (por si no actualiza los metadatos).
 add_action('enable-media-replace-upload-done', function ($url_nueva, $url_anterior = '', $adjunto_id = 0) {

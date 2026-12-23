@@ -64,6 +64,11 @@ $url = function (array $cambios) use ($idi, $sel_b, $sel_k, $sel_m, $h) {
     $p = array_filter(array_merge(['idioma' => $idi, 'bomba' => $sel_b, 'kit' => $sel_k, 'marca' => $sel_m], $cambios), 'strlen');
     return $h(strtok($_SERVER['REQUEST_URI'], '?') . ($p ? '?' . http_build_query($p) : ''));
 };
+// Muestra el texto alternativo $clave de una imagen (v2.38.0+): su valor, null o un aviso si la respuesta no trae el campo.
+$alt = function ($d, $clave) use ($h) {
+    if (!is_array($d) || !array_key_exists($clave, $d)) return '<small><em>sin «' . $h($clave) . '» (catálogo anterior a v2.38.0)</em></small>';
+    return '<small>' . $h($clave) . ': ' . ($d[$clave] === null ? '<em>null</em>' : '«' . $h($d[$clave]) . '»') . '</small>';
+};
 // Muestra cualquier dato como JSON legible.
 $json = function ($d) use ($h) {
     return '<pre style="max-height:420px;overflow:auto;background:#eee;padding:.6rem;font-size:12px">'
@@ -134,9 +139,10 @@ $estado = $pedir('estado');
                     <p>Título corto: <?php echo $h($f['bomba_titulo_corto'] ?? ''); ?><br>
                        Título largo: <?php echo $h($f['bomba_titulo_largo'] ?? ''); ?></p>
                     <p>Categoría: <?php echo $h(implode(', ', array_column((array) ($f['bomba_categoria'] ?? []), 'titulo'))); ?></p>
+                    <p>Foto: <?php echo $alt($f, 'bomba_foto_alt'); ?></p>
                     <p>Galería:</p>
                     <ul><?php foreach ((array) ($f['bomba_galeria'] ?? []) as $g) : ?>
-                        <li><?php echo str_replace('&lt;br&gt;', '<br>', $h(($g['titulo'] ?? '') . ' — ' . ($g['descripcion'] ?? ''))); ?></li>
+                        <li><?php echo str_replace('&lt;br&gt;', '<br>', $h(($g['titulo'] ?? '') . ' — ' . ($g['descripcion'] ?? ''))); ?><br><?php echo $alt($g, 'imagen_alt'); ?></li>
                     <?php endforeach; ?></ul>
                     <p>Especificaciones:</p>
                     <ul><?php foreach ((array) ($f['bomba_grupos'] ?? []) as $e) : ?>
@@ -147,11 +153,11 @@ $estado = $pedir('estado');
                     <p>Secciones:</p>
                     <ul><?php foreach ((array) ($f['bomba_secciones'] ?? []) as $s) : ?>
                         <li><strong><?php echo $h($s['titulo'] ?? ''); ?></strong>
-                            <ul><?php foreach ((array) $s['imagenes'] as $im) : ?><li><?php echo str_replace('&lt;br&gt;', '<br>', $h(($im['titulo'] ?? '') . ' — ' . ($im['descripcion'] ?? ''))); ?></li><?php endforeach; ?></ul></li>
+                            <ul><?php foreach ((array) $s['imagenes'] as $im) : ?><li><?php echo str_replace('&lt;br&gt;', '<br>', $h(($im['titulo'] ?? '') . ' — ' . ($im['descripcion'] ?? ''))); ?><br><?php echo $alt($im, 'foto_alt'); ?></li><?php endforeach; ?></ul></li>
                     <?php endforeach; ?></ul>
                     <p>Documentos:</p>
                     <ul><?php foreach ((array) ($f['bomba_documentos'] ?? []) as $d) : ?>
-                        <li><a href="<?php echo $h($d['archivo']); ?>" target="_blank" rel="noopener"><?php echo $h($d['titulo'] ?: $d['archivo']); ?></a></li>
+                        <li><a href="<?php echo $h($d['archivo']); ?>" target="_blank" rel="noopener"><?php echo $h($d['titulo'] ?: $d['archivo']); ?></a><br><?php echo $alt($d, 'imagen_alt'); ?></li>
                     <?php endforeach; ?></ul>
                 </td>
             <?php endforeach; ?>

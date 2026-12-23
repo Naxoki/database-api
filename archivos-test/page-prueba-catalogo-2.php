@@ -24,12 +24,16 @@
  *   enlace; titulo e id pueden venir null.
  * - Las listas vienen siempre como lista ([] si no hay nada): se recorren con ?? [].
  * - Las URL de imágenes se usan tal cual llegan (con su ?v=).
+ * - Cada imagen trae al lado su texto alternativo en el idioma pedido (bomba_foto → bomba_foto_alt, imagen → imagen_alt,
+ *   foto → foto_alt, kit_imagen → kit_imagen_alt, marca_logo → marca_logo_alt, logo → logo_alt…; v2.38.0+). Puede
+ *   venir null: se imprime con alt="<?php echo esc_attr($x['imagen_alt'] ?? ''); ?>".
  * - El registro de marca (marca_registro; registro en la forma mínima) es «®», «™» o null: se pega al nombre
  *   con ?? '' (aquí en <sup>), así una marca sin registro no muestra nada.
  * - Nunca llamar a la API desde JavaScript: la clave quedaría a la vista.
  *
- * Requiere dbe-catalogo-api v2.36.0+ (paginación {paginacion, items} en /bombas y /kits; registro de marca ® / ™;
- * descripciones de bomba en HTML, v2.35.0; kit_botones_extras en lugar de kit_boton, v2.36.0).
+ * Requiere dbe-catalogo-api v2.38.0+ (paginación {paginacion, items} en /bombas y /kits; registro de marca ® / ™;
+ * descripciones de bomba en HTML, v2.35.0; kit_botones_extras en lugar de kit_boton, v2.36.0; textos alternativos
+ * de las imágenes, v2.38.0).
  * Solo para pruebas: borrar la plantilla cuando se termine.
  */
 
@@ -146,7 +150,7 @@ $bombas           = $respuesta_bombas['items'] ?? [];
     <?php foreach ($bombas as $bomba) : ?>
         <div style="width:160px;border:1px solid #ccc;padding:.5rem;text-align:center">
             <?php if (!empty($bomba['bomba_foto'])) : ?>
-                <img src="<?php echo esc_url($bomba['bomba_foto']); ?>" alt="" style="max-width:100%;max-height:110px">
+                <img src="<?php echo esc_url($bomba['bomba_foto']); ?>" alt="<?php echo esc_attr($bomba['bomba_foto_alt'] ?? ''); ?>" style="max-width:100%;max-height:110px">
             <?php endif; ?>
             <strong><?php echo esc_html($bomba['bomba_titulo'] ?? ''); ?></strong><br>
             <?php echo esc_html($bomba['bomba_titulo_corto'] ?? ''); ?><br>
@@ -176,6 +180,15 @@ $ficha      = $slug_bomba ? dbe_catalogo($con_idioma('bombas/' . $slug_bomba)) :
     <?php endif; ?>
     <p><?php $botones_extras($ficha['bomba_botones_extras'] ?? []); ?></p>
 
+    <h4>Galería</h4>
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem">
+        <?php foreach ($ficha['bomba_galeria'] ?? [] as $foto) : ?>
+            <?php if (!empty($foto['imagen'])) : ?>
+                <img src="<?php echo esc_url($foto['imagen']); ?>" alt="<?php echo esc_attr($foto['imagen_alt'] ?? ''); ?>" title="<?php echo esc_attr($foto['titulo'] ?? ''); ?>" style="max-height:120px">
+            <?php endif; ?>
+        <?php endforeach; ?>
+    </div>
+
     <h4>Especificaciones</h4>
     <?php foreach ($ficha['bomba_grupos'] ?? [] as $grupo) : ?>
         <table border="1" cellpadding="4" style="border-collapse:collapse;margin-bottom:.8rem">
@@ -189,7 +202,12 @@ $ficha      = $slug_bomba ? dbe_catalogo($con_idioma('bombas/' . $slug_bomba)) :
     <h4>Documentos</h4>
     <ul>
         <?php foreach ($ficha['bomba_documentos'] ?? [] as $documento) : ?>
-            <li><a href="<?php echo esc_url($documento['archivo']); ?>" target="_blank" rel="noopener"><?php echo esc_html($documento['titulo'] ?? 'Descargar'); ?></a></li>
+            <li>
+                <?php if (!empty($documento['imagen'])) : ?>
+                    <img src="<?php echo esc_url($documento['imagen']); ?>" alt="<?php echo esc_attr($documento['imagen_alt'] ?? ''); ?>" style="max-height:40px;vertical-align:middle">
+                <?php endif; ?>
+                <a href="<?php echo esc_url($documento['archivo']); ?>" target="_blank" rel="noopener"><?php echo esc_html($documento['titulo'] ?? 'Descargar'); ?></a>
+            </li>
         <?php endforeach; ?>
     </ul>
 
@@ -245,7 +263,7 @@ $ficha_kit = $slug_kit ? dbe_catalogo($con_idioma('kits/' . $slug_kit)) : null;
 <?php else : ?>
     <h3><?php echo esc_html($ficha_kit['kit_codigo'] ?? ''); ?> — <?php echo esc_html($ficha_kit['kit_descripcion'] ?? ''); ?></h3>
     <?php if (!empty($ficha_kit['kit_imagen'])) : ?>
-        <img src="<?php echo esc_url($ficha_kit['kit_imagen']); ?>" alt="" style="max-height:150px">
+        <img src="<?php echo esc_url($ficha_kit['kit_imagen']); ?>" alt="<?php echo esc_attr($ficha_kit['kit_imagen_alt'] ?? ''); ?>" style="max-height:150px">
     <?php endif; ?>
     <div><?php echo wp_kses_post($ficha_kit['kit_detalles'] ?? ''); ?></div>
     <p><?php $botones_extras($ficha_kit['kit_botones_extras'] ?? []); ?></p>
@@ -262,7 +280,7 @@ $marcas = dbe_catalogo($con_idioma('marcas')) ?? [];
 <?php foreach ($marcas as $marca) : ?>
     <div style="display:flex;gap:1rem;align-items:center;border-bottom:1px solid #ddd;padding:.5rem 0">
         <?php if (!empty($marca['marca_logo'])) : ?>
-            <img src="<?php echo esc_url($marca['marca_logo']); ?>" alt="" style="max-height:40px;max-width:120px">
+            <img src="<?php echo esc_url($marca['marca_logo']); ?>" alt="<?php echo esc_attr($marca['marca_logo_alt'] ?? ''); ?>" style="max-height:40px;max-width:120px">
         <?php endif; ?>
         <div>
             <strong style="color:<?php echo esc_attr($marca['marca_color'] ?? 'inherit'); ?>"><?php echo esc_html($marca['marca_titulo'] ?? ''); ?><sup><?php echo esc_html($marca['marca_registro'] ?? ''); ?></sup></strong><br>
@@ -281,12 +299,12 @@ $marcas = dbe_catalogo($con_idioma('marcas')) ?? [];
 $slug_marca  = $marcas[0]['slug'] ?? '';
 $ficha_marca = $slug_marca ? dbe_catalogo($con_idioma('marcas/' . $slug_marca)) : null;
 
-// Devuelve la imagen del primer elemento con ese tipo, o la primera de la lista si ninguno lo tiene.
+// Devuelve la fila {imagen, imagen_alt, tipo} del primer elemento con ese tipo, o la primera de la lista si ninguno lo tiene.
 $imagen_por_tipo = function ($filas, $tipo) {
     foreach ($filas as $fila) {
-        if (($fila['tipo'] ?? null) === $tipo) return $fila['imagen'];
+        if (($fila['tipo'] ?? null) === $tipo) return $fila;
     }
-    return $filas[0]['imagen'] ?? null;
+    return $filas[0] ?? null;
 };
 ?>
 <h2>8. Ficha de marca</h2>
@@ -297,10 +315,10 @@ $imagen_por_tipo = function ($filas, $tipo) {
     $portada = $imagen_por_tipo($ficha_marca['marca_portadas'] ?? [], 'banner-principal');
     ?>
     <?php if ($portada) : ?>
-        <img src="<?php echo esc_url($portada); ?>" alt="" style="width:100%;max-height:220px;object-fit:cover">
+        <img src="<?php echo esc_url($portada['imagen']); ?>" alt="<?php echo esc_attr($portada['imagen_alt'] ?? ''); ?>" style="width:100%;max-height:220px;object-fit:cover">
     <?php endif; ?>
     <?php if ($logo) : ?>
-        <img src="<?php echo esc_url($logo); ?>" alt="" style="max-height:60px">
+        <img src="<?php echo esc_url($logo['imagen']); ?>" alt="<?php echo esc_attr($logo['imagen_alt'] ?? ''); ?>" style="max-height:60px">
     <?php endif; ?>
     <h3><?php echo esc_html($ficha_marca['marca_titulo'] ?? ''); ?><sup><?php echo esc_html($ficha_marca['marca_registro'] ?? ''); ?></sup></h3>
     <div><?php echo wp_kses_post($ficha_marca['marca_descripcion_larga'] ?? ''); ?></div>
@@ -346,7 +364,7 @@ $ficha_tecnologia = $slug_tecnologia ? dbe_catalogo($con_idioma('tecnologias/' .
         <?php foreach ($ficha_tecnologia['marcas'] ?? [] as $marca) : ?>
             <li>
                 <?php if (!empty($marca['logo'])) : ?>
-                    <img src="<?php echo esc_url($marca['logo']); ?>" alt="" style="max-height:30px;max-width:100px;vertical-align:middle">
+                    <img src="<?php echo esc_url($marca['logo']); ?>" alt="<?php echo esc_attr($marca['logo_alt'] ?? ''); ?>" style="max-height:30px;max-width:100px;vertical-align:middle">
                 <?php endif; ?>
                 <a href="<?php echo esc_url(add_query_arg('marca', $marca['slug'])); ?>"><?php echo esc_html($marca['titulo'] ?? ''); ?><sup><?php echo esc_html($marca['registro'] ?? ''); ?></sup></a><br>
                 <?php echo wp_kses_post($marca['descripcion'] ?? ''); ?>

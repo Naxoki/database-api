@@ -45,6 +45,11 @@
  * - Las fichas de bomba y de kit muestran sus botones extras (bomba_botones_extras; kit_botones_extras, v2.36.0+,
  *   que reemplaza a kit_boton) y la comparación de idiomas muestra las descripciones de la bomba, que desde la
  *   v2.35.0 son HTML del editor visual.
+ * - Textos alternativos (v2.38.0+): cada imagen trae su «_alt» (bomba_foto_alt, imagen_alt, foto_alt, kit_imagen_alt,
+ *   marca_logo_alt, logo_alt…) en el idioma pedido: el español es el «Texto alternativo» de WordPress y el inglés el
+ *   campo imagen_alt_en de la imagen (con respaldo al español). Se usan en el atributo alt de cada <img> y se muestran
+ *   como texto («alt: null» si la imagen no tiene). Cambia el idioma de arriba para ver los dos; «Comparar idiomas»
+ *   los muestra lado a lado.
  *
  * Solo para pruebas: borrar la plantilla cuando se termine.
  */
@@ -82,6 +87,11 @@ $mostrar_botones = function ($botones) {
     }
     return $html;
 };
+// Muestra el texto alternativo $clave de $datos (v2.38.0+): su valor, null o un aviso si la respuesta no trae el campo.
+$mostrar_alt = function ($datos, $clave) {
+    if (!is_array($datos) || !array_key_exists($clave, $datos)) return '<small><em>sin «' . esc_html($clave) . '» (catálogo anterior a v2.38.0)</em></small>';
+    return '<small>' . esc_html($clave) . ': ' . ($datos[$clave] === null ? '<em>null</em>' : '«' . esc_html($datos[$clave]) . '»') . '</small>';
+};
 // Muestra cualquier dato como JSON legible.
 $json = function ($datos) {
     return '<pre style="max-height:420px;overflow:auto;background:#888888;padding:.6rem;font-size:12px">'
@@ -90,15 +100,15 @@ $json = function ($datos) {
 
 // Muestra una lista de resúmenes de bomba (foto, modelo y título corto) con enlace a su ficha.
 // $bombas === null: la respuesta no trae el campo (catálogo anterior a v2.11.0).
-$mostrar_bombas = function ($bombas) use ($url) {
+$mostrar_bombas = function ($bombas) use ($url, $mostrar_alt) {
     if ($bombas === null) return '<em>no viene el campo (el catálogo no es v2.11.0 o superior)</em>';
     if (!$bombas) return '<em>sin bombas visibles ([])</em>';
     $html = '<div style="display:flex;gap:.5rem;flex-wrap:wrap">';
     foreach ((array) $bombas as $bomba) {
         $html .= '<a href="' . $url(['bomba' => $bomba['slug'] ?? '']) . '" style="display:block;width:110px;padding:.3rem;border:1px solid #888;text-align:center;font-size:12px;text-decoration:none">'
-               . (!empty($bomba['bomba_foto']) ? '<img src="' . esc_url($bomba['bomba_foto']) . '" alt="" style="max-width:100%;max-height:70px;display:block;margin:0 auto .2rem">' : '<span style="display:block;height:70px;line-height:70px;color:#888">sin foto</span>')
+               . (!empty($bomba['bomba_foto']) ? '<img src="' . esc_url($bomba['bomba_foto']) . '" alt="' . esc_attr($bomba['bomba_foto_alt'] ?? '') . '" style="max-width:100%;max-height:70px;display:block;margin:0 auto .2rem">' : '<span style="display:block;height:70px;line-height:70px;color:#888">sin foto</span>')
                . '<strong>' . esc_html($bomba['bomba_titulo'] ?? '') . '</strong><br>'
-               . esc_html($bomba['bomba_titulo_corto'] ?? '') . '</a>';
+               . esc_html($bomba['bomba_titulo_corto'] ?? '') . '<br>' . $mostrar_alt($bomba, 'bomba_foto_alt') . '</a>';
     }
     return $html . '</div>';
 };
@@ -194,6 +204,18 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
     <?php if ($sel_b) : ?>
         <h3>Ficha de bomba (/bombas/<?php echo esc_html($sel_b); ?>)</h3>
         <?php $ficha = $pedir('bombas/' . $sel_b); ?>
+        <h4>Imágenes y textos alternativos (idioma aplicado: <?php echo esc_html($ficha['idioma'] ?? '—'); ?>)</h4>
+        <?php $imagen_con_alt = function ($url_imagen, $datos, $clave, $etiqueta) use ($mostrar_alt) {
+            echo '<figure style="display:inline-block;margin:0 .6rem .6rem 0;padding:.4rem;border:1px solid #888;text-align:center;font-size:12px;vertical-align:top;max-width:200px">'
+               . ($url_imagen ? '<img src="' . esc_url($url_imagen) . '" alt="' . esc_attr($datos[$clave] ?? '') . '" style="max-height:80px;max-width:100%">' : '<em>sin imagen (null)</em>')
+               . '<figcaption><strong>' . esc_html($etiqueta) . '</strong><br>' . $mostrar_alt($datos, $clave) . '</figcaption></figure>';
+        }; ?>
+        <div>
+            <?php $imagen_con_alt($ficha['bomba_foto'] ?? null, (array) $ficha, 'bomba_foto_alt', 'Foto (bomba_foto)'); ?>
+            <?php foreach ((array) ($ficha['bomba_galeria'] ?? []) as $indice => $foto) $imagen_con_alt($foto['imagen'] ?? null, $foto, 'imagen_alt', 'Galería ' . ($indice + 1)); ?>
+            <?php foreach ((array) ($ficha['bomba_secciones'] ?? []) as $seccion) foreach ((array) ($seccion['imagenes'] ?? []) as $imagen) $imagen_con_alt($imagen['foto'] ?? null, $imagen, 'foto_alt', 'Sección: ' . ($seccion['titulo'] ?? '')); ?>
+            <?php foreach ((array) ($ficha['bomba_documentos'] ?? []) as $documento) $imagen_con_alt($documento['imagen'] ?? null, $documento, 'imagen_alt', 'Documento: ' . ($documento['titulo'] ?? '')); ?>
+        </div>
         <h4>Botones extras (bomba_botones_extras)</h4>
         <p><?php echo $mostrar_botones(is_array($ficha) && array_key_exists('bomba_botones_extras', $ficha) ? $ficha['bomba_botones_extras'] : null); ?></p>
         <?php echo $json($ficha); ?>
@@ -214,9 +236,10 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
                     <div><?php echo ($ficha_idioma['bomba_descripcion_larga'] ?? null) === null ? '<em>null</em>' : wp_kses_post($ficha_idioma['bomba_descripcion_larga']); ?></div>
                     <p>Botones extras:</p>
                     <p><?php echo $mostrar_botones($ficha_idioma['bomba_botones_extras'] ?? []); ?></p>
+                    <p>Foto: <?php echo $mostrar_alt($ficha_idioma, 'bomba_foto_alt'); ?></p>
                     <p>Galería:</p>
                     <ul><?php foreach ((array) ($ficha_idioma['bomba_galeria'] ?? []) as $foto) : ?>
-                        <li><?php echo wp_kses_post(($foto['titulo'] ?? '') . ' — ' . ($foto['descripcion'] ?? '')); ?></li>
+                        <li><?php echo wp_kses_post(($foto['titulo'] ?? '') . ' — ' . ($foto['descripcion'] ?? '')); ?><br><?php echo $mostrar_alt($foto, 'imagen_alt'); ?></li>
                     <?php endforeach; ?></ul>
                     <p>Especificaciones:</p>
                     <ul><?php foreach ((array) ($ficha_idioma['bomba_grupos'] ?? []) as $grupo) : ?>
@@ -227,11 +250,11 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
                     <p>Secciones:</p>
                     <ul><?php foreach ((array) ($ficha_idioma['bomba_secciones'] ?? []) as $seccion) : ?>
                         <li><strong><?php echo esc_html($seccion['titulo'] ?? ''); ?></strong>
-                            <ul><?php foreach ((array) $seccion['imagenes'] as $imagen) : ?><li><?php if ($imagen['foto']) echo '<img src="' . esc_url($imagen['foto']) . '" alt="" style="max-height:60px;vertical-align:middle"> '; echo wp_kses_post(($imagen['titulo'] ?? '') . ' — ' . ($imagen['descripcion'] ?? '')); ?></li><?php endforeach; ?></ul></li>
+                            <ul><?php foreach ((array) $seccion['imagenes'] as $imagen) : ?><li><?php if ($imagen['foto']) echo '<img src="' . esc_url($imagen['foto']) . '" alt="' . esc_attr($imagen['foto_alt'] ?? '') . '" style="max-height:60px;vertical-align:middle"> '; echo wp_kses_post(($imagen['titulo'] ?? '') . ' — ' . ($imagen['descripcion'] ?? '')); ?><br><?php echo $mostrar_alt($imagen, 'foto_alt'); ?></li><?php endforeach; ?></ul></li>
                     <?php endforeach; ?></ul>
                     <p>Documentos:</p>
                     <ul><?php foreach ((array) ($ficha_idioma['bomba_documentos'] ?? []) as $documento) : ?>
-                        <li><a href="<?php echo esc_url($documento['archivo']); ?>" target="_blank" rel="noopener"><?php echo esc_html($documento['titulo'] ?: $documento['archivo']); ?></a></li>
+                        <li><a href="<?php echo esc_url($documento['archivo']); ?>" target="_blank" rel="noopener"><?php echo esc_html($documento['titulo'] ?: $documento['archivo']); ?></a><br><?php echo $mostrar_alt($documento, 'imagen_alt'); ?></li>
                     <?php endforeach; ?></ul>
                 </td>
             <?php endforeach; ?>
@@ -266,6 +289,9 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
     <?php if ($sel_k) : ?>
         <h3>Ficha de kit (/kits/<?php echo esc_html($sel_k); ?>)</h3>
         <?php $ficha_k = (array) $pedir('kits/' . $sel_k); ?>
+        <h4>Imagen del kit (kit_imagen)</h4>
+        <p><?php if (!empty($ficha_k['kit_imagen'])) : ?><img src="<?php echo esc_url($ficha_k['kit_imagen']); ?>" alt="<?php echo esc_attr($ficha_k['kit_imagen_alt'] ?? ''); ?>" style="max-height:120px;vertical-align:middle"><?php else : ?><em>sin imagen (null)</em><?php endif; ?>
+            <br><?php echo $mostrar_alt($ficha_k, 'kit_imagen_alt'); ?></p>
         <h4>Bombas del kit (kit_bombas)</h4>
         <?php echo $mostrar_bombas(array_key_exists('kit_bombas', $ficha_k) ? $ficha_k['kit_bombas'] : null); ?>
         <h4>Marcas del kit (kit_marcas, solo las que el sitio ve)</h4>
@@ -304,16 +330,16 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
     <?php if ($sel_m) : ?>
         <h3>Ficha de marca (/marcas/<?php echo esc_html($sel_m); ?>)</h3>
         <?php $ficha_m = (array) $pedir('marcas/' . $sel_m);
-        // Muestra una lista [{imagen, tipo}] como fichas con la imagen y su tipo.
-        $mostrar_imagenes = function ($filas, $alto) {
+        // Muestra una lista [{imagen, imagen_alt, tipo}] como fichas con la imagen, su tipo y su texto alternativo.
+        $mostrar_imagenes = function ($filas, $alto) use ($mostrar_alt) {
             if (!$filas) { echo '<p><em>Sin filas ([]).</em></p>'; return; }
             echo '<div style="display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:.8rem">';
             foreach ($filas as $fila) {
                 $tipo  = $fila['tipo'] ?? null;
                 $fondo = strpos((string) $tipo, 'blanco') !== false ? '#333' : '#fff';   // los logos blancos no se ven sobre blanco
                 echo '<figure style="margin:0;padding:.4rem;border:1px solid #888;text-align:center;font-size:12px">'
-                   . '<img src="' . esc_url($fila['imagen'] ?? '') . '" alt="" style="max-height:' . (int) $alto . 'px;max-width:220px;background:' . $fondo . ';padding:4px">'
-                   . '<figcaption>' . ($tipo === null ? '<em>sin tipo (null)</em>' : '<code>' . esc_html($tipo) . '</code>') . '</figcaption></figure>';
+                   . '<img src="' . esc_url($fila['imagen'] ?? '') . '" alt="' . esc_attr($fila['imagen_alt'] ?? '') . '" style="max-height:' . (int) $alto . 'px;max-width:220px;background:' . $fondo . ';padding:4px">'
+                   . '<figcaption>' . ($tipo === null ? '<em>sin tipo (null)</em>' : '<code>' . esc_html($tipo) . '</code>') . '<br>' . $mostrar_alt($fila, 'imagen_alt') . '</figcaption></figure>';
             }
             echo '</div>';
         };
@@ -325,6 +351,7 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
         <?php $mostrar_imagenes((array) ($ficha_m['marca_logos'] ?? []), 60); ?>
         <h4>Portadas (marca_portadas)</h4>
         <?php $mostrar_imagenes((array) ($ficha_m['marca_portadas'] ?? []), 110); ?>
+        <p>Primera portada: <?php echo $mostrar_alt($ficha_m, 'marca_portada_alt'); ?></p>
         <div style="margin-bottom:.8rem">
             <span>
                 Color:
@@ -370,9 +397,10 @@ $estado = function_exists('dbe_catalogo') ? $pedir('estado') : null;
                 <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.8rem">
                     <?php foreach ($ficha_t['marcas'] as $marca) : ?>
                         <a href="<?php echo $url(['marca' => $marca['slug']]); ?>" style="display:block;width:200px;padding:.4rem;border:1px solid #888;text-align:center;font-size:12px;text-decoration:none">
-                            <?php if (!empty($marca['logo'])) : ?><img src="<?php echo esc_url($marca['logo']); ?>" alt="" style="max-width:100%;max-height:50px;display:block;margin:0 auto .2rem">
+                            <?php if (!empty($marca['logo'])) : ?><img src="<?php echo esc_url($marca['logo']); ?>" alt="<?php echo esc_attr($marca['logo_alt'] ?? ''); ?>" style="max-width:100%;max-height:50px;display:block;margin:0 auto .2rem">
                             <?php else : ?><span style="display:block;height:50px;line-height:50px;color:#888">sin logo</span><?php endif; ?>
                             <strong><?php echo esc_html($marca['titulo'] ?? ''); ?></strong><br>
+                            <?php echo $mostrar_alt($marca, 'logo_alt'); ?><br>
                             <?php echo ($marca['descripcion'] ?? null) === null ? '<em>sin descripción (null)</em>' : wp_kses_post($marca['descripcion']); ?>
                         </a>
                     <?php endforeach; ?>

@@ -55,6 +55,12 @@ $ficha  = dbe_catalogo('bombas/f05m');
 | Valor único opcional (imagen, botón, color, enlace) | `null` |
 | Contador | `0` |
 
+**Texto alternativo de las imágenes.** Cada imagen trae al lado una clave con su nombre y el sufijo `_alt` (`bomba_foto` → `bomba_foto_alt`, `imagen` → `imagen_alt`, `foto` → `foto_alt`, `logo` → `logo_alt`), con el texto alternativo en el idioma pedido. El español es el «Texto alternativo» de la imagen en la Biblioteca de medios del catálogo y el inglés, su campo «Texto alternativo (EN)»; si falta el inglés, se entrega el español. Es `null` si la imagen no tiene texto alternativo o no hay imagen. Desde v2.38.0.
+
+```php
+<img src="<?php echo esc_url($bomba['bomba_foto']); ?>" alt="<?php echo esc_attr($bomba['bomba_foto_alt'] ?? ''); ?>">
+```
+
 Al imprimir textos, protégelos con `?? ''`: en PHP 8.1+ pasar `null` a `esc_html()`, `strlen()` o `trim()` genera avisos.
 
 ```php
@@ -200,7 +206,8 @@ Cada elemento de la lista (**resumen de bomba**, la misma forma que aparece dent
   "bomba_titulo_corto": "F05 Metálica",
   "bomba_titulo_largo": "Bomba de Diafragma F05 Metálica de ½” / 12.7 mm",
   "bomba_foto": "https://…/f05m.png?v=30112026100000",
-  "bomba_marca": { "id": 45, "slug": "fta-pump", "marca_titulo": "FTA Pump", "marca_logo": "https://…/logo.png?v=…", "marca_registro": "®", "marca_externa": false, "marca_enlace_fabricante": null },
+  "bomba_foto_alt": "Bomba de diafragma F05 metálica",
+  "bomba_marca": { "id": 45, "slug": "fta-pump", "marca_titulo": "FTA Pump", "marca_logo": "https://…/logo.png?v=…", "marca_logo_alt": "Logo FTA Pump", "marca_registro": "®", "marca_externa": false, "marca_enlace_fabricante": null },
   "bomba_categoria": [ { "slug": "metalicas", "slug_base": "metalicas", "titulo": "Metálicas" } ],
   "updated_at": "2026-11-30T12:00:00+00:00"
 }
@@ -213,7 +220,8 @@ Cada elemento de la lista (**resumen de bomba**, la misma forma que aparece dent
 | `bomba_titulo` | texto | Modelo (no se traduce) |
 | `bomba_titulo_corto` / `bomba_titulo_largo` | texto o `null` | Títulos para mostrar |
 | `bomba_foto` | URL o `null` | Primera imagen de la galería |
-| `bomba_marca` | objeto o `null` | Resumen de marca: `id`, `slug`, `marca_titulo`, `marca_logo` (URL del primer logo o `null`), `marca_registro`, `marca_externa`, `marca_enlace_fabricante` (ver `/marcas`) |
+| `bomba_foto_alt` | texto o `null` | Texto alternativo de `bomba_foto` |
+| `bomba_marca` | objeto o `null` | Resumen de marca: `id`, `slug`, `marca_titulo`, `marca_logo` (URL del primer logo o `null`), `marca_logo_alt`, `marca_registro`, `marca_externa`, `marca_enlace_fabricante` (ver `/marcas`) |
 | `bomba_categoria` | lista | `[{slug, slug_base, titulo}]` |
 | `updated_at` | texto | Última modificación, ISO 8601 |
 
@@ -230,10 +238,10 @@ Trae todos los campos del resumen más:
 | `bomba_descripcion_larga` | HTML o `null` | Descripción extendida (editor visual) |
 | `bomba_nomenclatura` | texto o `null` | Nomenclatura del modelo (no se traduce) |
 | `bomba_botones_extras` | lista | `[{titulo, enlace, id}]`: botones adicionales; solo los que tienen enlace |
-| `bomba_galeria` | lista | `[{imagen, titulo, descripcion}]`. La primera imagen es la foto principal |
+| `bomba_galeria` | lista | `[{imagen, imagen_alt, titulo, descripcion}]`. La primera imagen es la foto principal |
 | `bomba_grupos` | lista | `[{variante, tipo, items: [{etiqueta, valor, destacado}], nota}]`: grupos de especificaciones técnicas. `variante` es el título del grupo. `tipo` (siempre texto) es un identificador: `especificaciones`, `capacidades`, `construccion`, `dimensiones` o `adicional`, para agrupar o separar en pestañas. `destacado` (siempre booleano) marca los ítems que conviene resaltar |
-| `bomba_secciones` | lista | `[{titulo, imagenes: [{foto, titulo, descripcion}]}]`: secciones de imágenes (curvas, despiece, dimensiones…). `foto` es una URL o `null` |
-| `bomba_documentos` | lista | `[{titulo, imagen, archivo}]`: descargables; `imagen` es la portada o `null`; solo los que tienen archivo |
+| `bomba_secciones` | lista | `[{titulo, imagenes: [{foto, foto_alt, titulo, descripcion}]}]`: secciones de imágenes (curvas, despiece, dimensiones…). `foto` es una URL o `null` |
+| `bomba_documentos` | lista | `[{titulo, imagen, imagen_alt, archivo}]`: descargables; `imagen` es la portada o `null`; solo los que tienen archivo |
 | `bomba_kits` | lista | Resúmenes de kit (ver `/kits`, sin `kit_bombas`) |
 | `bomba_equivalentes` | lista | `[{slug, bomba_titulo}]`: bombas equivalentes |
 
@@ -261,6 +269,7 @@ Cada elemento:
 | `kit_codigo` | texto | Código del kit (no se traduce) |
 | `kit_descripcion` | texto o `null` | Nombre descriptivo, ej. "Kit de reparación FDA Santopreno" |
 | `kit_imagen` | URL o `null` | Imagen del kit |
+| `kit_imagen_alt` | texto o `null` | Texto alternativo de `kit_imagen` |
 | `kit_categoria` | lista | `[{slug, slug_base, titulo}]` |
 | `updated_at` | texto | Última modificación, ISO 8601 |
 | `kit_bombas` | lista | Resúmenes de las bombas del kit que el sitio ve; `[]` si no tiene |
@@ -278,7 +287,7 @@ Trae los campos del resumen (incluido `kit_bombas`) más:
 | `idioma` | texto | Idioma aplicado |
 | `kit_detalles` | HTML o `null` | Contenido del kit |
 | `kit_botones_extras` | lista | `[{titulo, enlace, id}]`: botones adicionales; solo los que tienen enlace (desde v2.36.0; reemplaza a `kit_boton`) |
-| `kit_marcas` | lista | Resúmenes de las marcas del kit que el sitio ve: `{id, slug, marca_titulo, marca_logo, marca_registro, marca_externa, marca_enlace_fabricante}` |
+| `kit_marcas` | lista | Resúmenes de las marcas del kit que el sitio ve: `{id, slug, marca_titulo, marca_logo, marca_logo_alt, marca_registro, marca_externa, marca_enlace_fabricante}` |
 
 ## GET /marcas
 
@@ -298,10 +307,12 @@ Cada elemento:
 | `slug` | texto | Identificador para pedir la ficha |
 | `marca_titulo` | texto | Nombre de la marca (no se traduce) |
 | `marca_logo` | URL o `null` | Primer logo |
+| `marca_logo_alt` | texto o `null` | Texto alternativo de `marca_logo` |
 | `marca_registro` | texto o `null` | Símbolo de registro para mostrar junto al nombre: `®` (marca registrada) o `™` (trademark); `null` si no está registrada o no se eligió. No se traduce |
 | `marca_externa` | booleano | `true` si el sitio la marcó como «marca externa»: no tiene productos en este sitio y debe abrir un enlace externo (por ejemplo `marca_enlace_fabricante`) en vez de su ficha. Siempre `false` o `true` |
 | `marca_enlace_fabricante` | URL o `null` | Sitio del fabricante |
 | `marca_portada` | URL o `null` | Primera portada |
+| `marca_portada_alt` | texto o `null` | Texto alternativo de `marca_portada` |
 | `marca_color` | texto o `null` | Color de la marca, `#rrggbb` |
 | `marca_descripcion_corta` | texto o `null` | Descripción breve |
 | `bomba_categoria` | lista | `[{slug, slug_base, titulo}]` |
@@ -312,21 +323,23 @@ Cada elemento:
 
 Ficha completa de una marca. Ejemplo: `/marcas/fta-pump`. Responde 404 si no existe o el sitio no la ve.
 
-**Ojo:** en la ficha, `marca_logo` es una **lista** de URL (todos los logos), mientras que en el resumen es una sola URL. Para elegir un logo concreto usa `marca_logos`, que trae el tipo de cada uno.
+**Ojo:** en la ficha, `marca_logo` es una **lista** de URL (todos los logos), mientras que en el resumen es una sola URL; lo mismo `marca_logo_alt`. Para elegir un logo concreto usa `marca_logos`, que trae el tipo y el texto alternativo de cada uno.
 
 | Campo | Tipo | Contenido |
 | --- | --- | --- |
 | `id`, `slug`, `marca_titulo`, `marca_registro`, `marca_externa` |  | Igual que en el resumen |
 | `idioma` | texto | Idioma aplicado |
 | `marca_logo` | lista de URL | Todos los logos, en orden |
-| `marca_logos` | lista | `[{imagen, tipo}]`; `tipo`: `principal-color`, `principal-color-glow`, `principal-blanco`, `principal-negro`, y lo mismo con `secundario-` e `icono-`, o `null` |
+| `marca_logo_alt` | lista | Texto alternativo de cada logo (texto o `null`), en el mismo orden que `marca_logo` |
+| `marca_logos` | lista | `[{imagen, imagen_alt, tipo}]`; `tipo`: `principal-color`, `principal-color-glow`, `principal-blanco`, `principal-negro`, y lo mismo con `secundario-` e `icono-`, o `null` |
 | `marca_portada` | URL o `null` | Primera portada |
-| `marca_portadas` | lista | `[{imagen, tipo}]`; `tipo`: `bombas-sin-logo`, `bombas-con-logo`, `banner-principal`, `banner-secundario`, `foto-principal`, `foto-secundario`, o `null` |
+| `marca_portada_alt` | texto o `null` | Texto alternativo de `marca_portada` |
+| `marca_portadas` | lista | `[{imagen, imagen_alt, tipo}]`; `tipo`: `bombas-sin-logo`, `bombas-con-logo`, `banner-principal`, `banner-secundario`, `foto-principal`, `foto-secundario`, o `null` |
 | `marca_color` | texto o `null` | `#rrggbb` |
 | `marca_descripcion_corta` | texto o `null` | Descripción breve |
 | `marca_descripcion_larga` | HTML o `null` | Descripción completa |
 | `marca_enlace_fabricante` | URL o `null` | Sitio del fabricante |
-| `marca_relacion` | lista | `[{slug, titulo, logo, registro, descripcion, externa, enlace_fabricante}]`: marcas relacionadas que el sitio ve; `logo` es la URL del primer logo o `null`; `descripcion` es la descripción corta de la marca o `null` |
+| `marca_relacion` | lista | `[{slug, titulo, logo, logo_alt, registro, descripcion, externa, enlace_fabricante}]`: marcas relacionadas que el sitio ve; `logo` es la URL del primer logo o `null` (`logo_alt`, su texto alternativo); `descripcion` es la descripción corta de la marca o `null` |
 | `bomba_categoria` | lista | `[{slug, slug_base, titulo}]` |
 | `marca_tecnologia` | lista | `[{slug, slug_base, titulo, descripcion}]`; `descripcion` es texto o `null` |
 | `bombas` | lista | Resúmenes de las bombas de la marca que el sitio ve |
@@ -359,7 +372,7 @@ Ficha de una tecnología con las marcas que la usan. Ejemplo: `/tecnologias/diaf
 | `slug_base` | texto | Slug nativo, fijo entre idiomas |
 | `titulo` | texto | Nombre de la tecnología |
 | `descripcion` | texto o `null` | Descripción |
-| `marcas` | lista | `[{slug, titulo, logo, registro, descripcion, externa, enlace_fabricante}]`: marcas con esa tecnología que el sitio ve, en el orden de `/marcas`; `[]` si no hay. `logo` es la URL del primer logo o `null`; `descripcion` es la descripción corta de la marca o `null` |
+| `marcas` | lista | `[{slug, titulo, logo, logo_alt, registro, descripcion, externa, enlace_fabricante}]`: marcas con esa tecnología que el sitio ve, en el orden de `/marcas`; `[]` si no hay. `logo` es la URL del primer logo o `null` (`logo_alt`, su texto alternativo); `descripcion` es la descripción corta de la marca o `null` |
 
 Solo cuenta la tecnología exacta: no incluye las marcas asignadas únicamente a una tecnología hija. Para obtener la lista de tecnologías usa `/categorias`; para recibir las marcas con más datos, `/marcas?tecnologia=`.
 
@@ -386,6 +399,7 @@ Categorías de bomba, categorías de kit y tecnologías de marca, con sus textos
 | `descripcion_larga` | Texto o `null` | Solo categorías de bomba y de kit |
 | `padre` | Slug de la categoría padre o `null` | Todas |
 | `foto` | URL o `null` | Solo categorías de bomba |
+| `foto_alt` | texto o `null` | Texto alternativo de `foto`; solo categorías de bomba |
 
 El valor de `slug` o de `slug_base` es el que se pasa en `?categoria=` y `?tecnologia=`; la API acepta los dos.
 
@@ -423,7 +437,7 @@ Cuando cambia algo en el catálogo, la API avisa al sitio con un `POST` a su URL
 { "tipo": "bomba", "id": 123, "slug": "f05m", "accion": "actualizado", "updated_at": "2026-11-30T12:00:00+00:00" }
 ```
 
-- `tipo`: `bomba`, `marca`, `kit`, `attachment` (imagen o archivo), o la taxonomía de la categoría que cambió (`bomba_categoria`, `kit_categoria`, `marca_tecnologia`; en ese caso `slug` llega vacío).
+- `tipo`: `bomba`, `marca`, `kit`, `attachment` (imagen o archivo: se borró, se reemplazó o cambió su texto alternativo), o la taxonomía de la categoría que cambió (`bomba_categoria`, `kit_categoria`, `marca_tecnologia`; en ese caso `slug` llega vacío).
 - `accion`: `actualizado` o `retirado`.
 - El botón *Enviar aviso de prueba* de la ficha del sitio manda `tipo` y `accion` con el valor `prueba`: sirve para comprobar que la URL y la firma funcionan.
 
