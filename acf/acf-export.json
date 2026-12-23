@@ -2667,6 +2667,122 @@
                 "preview_size": "thumbnail"
             },
             {
+                "key": "field_kit_codigo",
+                "label": "Descripción (ES)",
+                "name": "kit_descripcion_es",
+                "aria-label": "",
+                "type": "text",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": [
+                    [
+                        {
+                            "field": "field_kit_selector_idioma",
+                            "operator": "==",
+                            "value": "es"
+                        }
+                    ]
+                ],
+                "wrapper": {
+                    "width": "",
+                    "class": "custom_field_double",
+                    "id": ""
+                },
+                "default_value": "",
+                "maxlength": "",
+                "allow_in_bindings": 1,
+                "placeholder": "Kit de reparación FDA Santopreno",
+                "prepend": "",
+                "append": ""
+            },
+            {
+                "key": "field_kit_codigo_en",
+                "label": "Descripción (EN)",
+                "name": "kit_descripcion_en",
+                "aria-label": "",
+                "type": "text",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": [
+                    [
+                        {
+                            "field": "field_kit_selector_idioma",
+                            "operator": "==",
+                            "value": "en"
+                        }
+                    ]
+                ],
+                "wrapper": {
+                    "width": "",
+                    "class": "custom_field_double",
+                    "id": ""
+                },
+                "default_value": "",
+                "maxlength": "",
+                "allow_in_bindings": 1,
+                "placeholder": "FDA Santoprene repair kit",
+                "prepend": "",
+                "append": ""
+            },
+            {
+                "key": "field_kit_descripcion",
+                "label": "Detalles (ES)",
+                "name": "kit_detalles_es",
+                "aria-label": "",
+                "type": "wysiwyg",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": [
+                    [
+                        {
+                            "field": "field_kit_selector_idioma",
+                            "operator": "==",
+                            "value": "es"
+                        }
+                    ]
+                ],
+                "wrapper": {
+                    "width": "",
+                    "class": "custom_wysiwyg_small",
+                    "id": ""
+                },
+                "default_value": "",
+                "allow_in_bindings": 1,
+                "tabs": "visual",
+                "toolbar": "full",
+                "media_upload": 0,
+                "delay": 0
+            },
+            {
+                "key": "field_kit_descripcion_en",
+                "label": "Detalles (EN)",
+                "name": "kit_detalles_en",
+                "aria-label": "",
+                "type": "wysiwyg",
+                "instructions": "",
+                "required": 0,
+                "conditional_logic": [
+                    [
+                        {
+                            "field": "field_kit_selector_idioma",
+                            "operator": "==",
+                            "value": "en"
+                        }
+                    ]
+                ],
+                "wrapper": {
+                    "width": "",
+                    "class": "custom_wysiwyg_small",
+                    "id": ""
+                },
+                "default_value": "",
+                "allow_in_bindings": 1,
+                "tabs": "visual",
+                "toolbar": "full",
+                "media_upload": 0,
+                "delay": 0
+            },
+            {
                 "key": "field_6b0458beed38a",
                 "label": "Botón extras",
                 "name": "kit_botones_extras",
@@ -2790,122 +2906,6 @@
                         "parent_repeater": "field_6b0458beed38a"
                     }
                 ]
-            },
-            {
-                "key": "field_kit_codigo",
-                "label": "Descripción (ES)",
-                "name": "kit_descripcion_es",
-                "aria-label": "",
-                "type": "text",
-                "instructions": "",
-                "required": 0,
-                "conditional_logic": [
-                    [
-                        {
-                            "field": "field_kit_selector_idioma",
-                            "operator": "==",
-                            "value": "es"
-                        }
-                    ]
-                ],
-                "wrapper": {
-                    "width": "",
-                    "class": "custom_field_double",
-                    "id": ""
-                },
-                "default_value": "",
-                "maxlength": "",
-                "allow_in_bindings": 1,
-                "placeholder": "Kit de reparación FDA Santopreno",
-                "prepend": "",
-                "append": ""
-            },
-            {
-                "key": "field_kit_codigo_en",
-                "label": "Descripción (EN)",
-                "name": "kit_descripcion_en",
-                "aria-label": "",
-                "type": "text",
-                "instructions": "",
-                "required": 0,
-                "conditional_logic": [
-                    [
-                        {
-                            "field": "field_kit_selector_idioma",
-                            "operator": "==",
-                            "value": "en"
-                        }
-                    ]
-                ],
-                "wrapper": {
-                    "width": "",
-                    "class": "custom_field_double",
-                    "id": ""
-                },
-                "default_value": "",
-                "maxlength": "",
-                "allow_in_bindings": 1,
-                "placeholder": "FDA Santoprene repair kit",
-                "prepend": "",
-                "append": ""
-            },
-            {
-                "key": "field_kit_descripcion",
-                "label": "Detalles (ES)",
-                "name": "kit_detalles_es",
-                "aria-label": "",
-                "type": "wysiwyg",
-                "instructions": "",
-                "required": 0,
-                "conditional_logic": [
-                    [
-                        {
-                            "field": "field_kit_selector_idioma",
-                            "operator": "==",
-                            "value": "es"
-                        }
-                    ]
-                ],
-                "wrapper": {
-                    "width": "",
-                    "class": "custom_wysiwyg_small",
-                    "id": ""
-                },
-                "default_value": "",
-                "allow_in_bindings": 1,
-                "tabs": "visual",
-                "toolbar": "full",
-                "media_upload": 0,
-                "delay": 0
-            },
-            {
-                "key": "field_kit_descripcion_en",
-                "label": "Detalles (EN)",
-                "name": "kit_detalles_en",
-                "aria-label": "",
-                "type": "wysiwyg",
-                "instructions": "",
-                "required": 0,
-                "conditional_logic": [
-                    [
-                        {
-                            "field": "field_kit_selector_idioma",
-                            "operator": "==",
-                            "value": "en"
-                        }
-                    ]
-                ],
-                "wrapper": {
-                    "width": "",
-                    "class": "custom_wysiwyg_small",
-                    "id": ""
-                },
-                "default_value": "",
-                "allow_in_bindings": 1,
-                "tabs": "visual",
-                "toolbar": "full",
-                "media_upload": 0,
-                "delay": 0
             },
             {
                 "key": "field_kit_marcas",
