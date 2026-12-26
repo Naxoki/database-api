@@ -121,7 +121,7 @@
                 "name": "sitio_marcas",
                 "aria-label": "",
                 "type": "relationship",
-                "instructions": "Vacío = se muestran todas. Si eliges marcas, el sitio solo ve esas y sus bombas.",
+                "instructions": "El sitio solo ve las marcas elegidas y sus bombas. Vacío = no se muestra ninguna.",
                 "required": 0,
                 "conditional_logic": 0,
                 "wrapper": {

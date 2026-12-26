@@ -67,10 +67,10 @@ Al imprimir textos, protégelos con `?? ''`: en PHP 8.1+ pasar `null` a `esc_htm
 echo esc_html($bomba['bomba_titulo_corto'] ?? '');
 ```
 
-**Visibilidad por sitio.** Cada sitio ve solo lo que permiten las reglas de su ficha; las reglas mandan siempre. Una lista vacía en una regla significa "todas".
+**Visibilidad por sitio.** Cada sitio ve solo lo que permiten las reglas de su ficha; las reglas mandan siempre. Una lista vacía en una regla significa "todas", salvo en la de marcas: sin marcas elegidas, el sitio no ve ninguna marca ni bomba.
 
 - **Bombas:** las que cumplen las tres reglas a la vez: su marca y su categoría están permitidas y, si la ficha tiene bombas incluidas, es una de ellas.
-- **Marcas:** todas las publicadas que permite la regla de marcas, tengan o no bombas.
+- **Marcas:** solo las publicadas que se eligieron en la regla de marcas, tengan o no bombas. Si no hay ninguna elegida, no sale ninguna (ni sus bombas).
 - **Kits:** todos los publicados, tengan o no bombas.
 - Las bombas que aparecen dentro de una marca o un kit son siempre solo las visibles para el sitio.
 - Lo que el sitio no ve responde 404 en su ficha y no aparece en ningún listado.
@@ -172,7 +172,7 @@ Ejemplo: `/estado?idioma=en`
 | Campo | Tipo | Contenido |
 | --- | --- | --- |
 | `sitio` | texto | Nombre de la ficha del sitio |
-| `reglas.marcas_incluidas` | lista de textos | Nombres de las únicas marcas que ve el sitio; `[]` = todas |
+| `reglas.marcas_incluidas` | lista de textos | Nombres de las únicas marcas que ve el sitio; `[]` = ninguna (el sitio no ve marcas ni bombas) |
 | `reglas.marcas_externas` | lista de textos | Nombres de las marcas externas del sitio (solo las que además ve); `[]` = ninguna |
 | `reglas.categorias` | lista de textos | Slugs de las categorías permitidas; `[]` = todas |
 | `reglas.bombas_incluidas` | lista de textos | Modelos de las únicas bombas que ve el sitio; `[]` = todas |

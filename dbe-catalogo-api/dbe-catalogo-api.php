@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Catálogo API
  * Description: API del catálogo de bombas para los sitios consumidores: /wp-json/dbe-catalogo/v1/
- * Version: 2.38.0
+ * Version: 2.39.0
  * Requires PHP: 7.4
  */
 
@@ -20,7 +20,7 @@ if (!defined('DBE_CATALOGO_CERRAR_API_NATIVA')) define('DBE_CATALOGO_CERRAR_API_
 if (!defined('DBE_CATALOGO_CACHE_TTL'))         define('DBE_CATALOGO_CACHE_TTL', 12 * HOUR_IN_SECONDS);
 
 // Versión del plugin (entra en la clave de caché; subirla junto a "Version:").
-define('DBE_CAT_VERSION', '2.38.0');
+define('DBE_CAT_VERSION', '2.39.0');
 // Máximo de elementos por página en /bombas y /kits (?por_pagina=).
 define('DBE_CAT_POR_PAGINA_MAX', 100);
 // Idiomas disponibles en el catálogo (cada texto traducible tiene un campo por idioma: campo_es, campo_en).
@@ -107,10 +107,10 @@ function dbe_cat_query_bombas($sitio_id, array $extra = []) {
         'orderby' => ['menu_order' => 'DESC', 'title' => 'ASC'], 'meta_query' => [], 'tax_query' => [],
     ];
     // Las tres reglas se suman: la bomba debe cumplirlas todas.
-    // Marcas incluidas (vacío = todas): si hay selección, el sitio solo ve las bombas de esas marcas.
-    if ($marcas_incluidas = dbe_cat_ids(get_field('sitio_marcas', $sitio_id))) {
-        $args['meta_query'][] = ['key' => 'bomba_marca', 'value' => $marcas_incluidas, 'compare' => 'IN'];
-    }
+    // Marcas incluidas (vacío = ninguna): el sitio solo ve las bombas de las marcas elegidas.
+    // Sin marcas elegidas se filtra por el ID 0, que no existe, para que no salga ninguna bomba.
+    $marcas_incluidas = dbe_cat_ids(get_field('sitio_marcas', $sitio_id));
+    $args['meta_query'][] = ['key' => 'bomba_marca', 'value' => $marcas_incluidas ?: [0], 'compare' => 'IN'];
     // Categorías permitidas (vacío = todas).
     if ($categorias = dbe_cat_ids(get_field('sitio_categorias', $sitio_id))) {
         $args['tax_query'][] = ['taxonomy' => 'bomba_categoria', 'field' => 'term_id', 'terms' => $categorias];
@@ -154,12 +154,13 @@ function dbe_cat_kits_visibles($sitio_id) {
     return $memo[$sitio_id];
 }
 
-// IDs de las marcas visibles: las publicadas que se eligieron en sitio_marcas (vacío = todas), tengan o no bombas.
+// IDs de las marcas visibles: las publicadas que se eligieron en sitio_marcas, tengan o no bombas.
+// Vacío = ninguna (desde la v2.39.0; antes, vacío = todas). Ojo: dbe_cat_publicados_ordenados() sin IDs devuelve todas.
 function dbe_cat_marcas_visibles($sitio_id) {
     static $memo = [];
     if (!isset($memo[$sitio_id])) {
         $marcas_incluidas = dbe_cat_ids(get_field('sitio_marcas', $sitio_id));
-        $memo[$sitio_id]  = dbe_cat_publicados_ordenados('marca', $marcas_incluidas);
+        $memo[$sitio_id]  = $marcas_incluidas ? dbe_cat_publicados_ordenados('marca', $marcas_incluidas) : [];
     }
     return $memo[$sitio_id];
 }
@@ -645,7 +646,7 @@ add_action('rest_api_init', function () {
         $codigo_extra = get_field('sitio_codigo_extra', $sitio_id, false);
         return [
             'sitio'   => get_the_title($sitio_id),
-            // Siempre listas; lista vacía = sin restricción (ve todas).
+            // Siempre listas. marcas_incluidas vacía = no ve ninguna marca ni bomba; las demás vacías = sin restricción.
             'reglas'  => [
                 'marcas_incluidas' => array_map('get_the_title', dbe_cat_ids(get_field('sitio_marcas', $sitio_id))),
                 'categorias'       => array_map(fn($termino_id) => get_term($termino_id)->slug ?? '', dbe_cat_ids(get_field('sitio_categorias', $sitio_id))),
@@ -1231,7 +1232,7 @@ define('DBE_CAT_CAMPO_MARCAS', 'field_sitio_marcas');                   // clave
 define('DBE_CAT_CAMPO_MARCAS_EXTERNAS', 'field_6b1c5a5c7ff7a');         // clave ACF de sitio_marcas_externas
 
 // Marcas incluidas para las opciones: las que están elegidas en pantalla (las envía el JS, aunque aún no se
-// guarden) o, si no llegan, las guardadas. Lista vacía = el sitio ve todas.
+// guarden) o, si no llegan, las guardadas. Lista vacía = el sitio no ve ninguna.
 function dbe_cat_marcas_incluidas_en_panel($sitio_id) {
     if (isset($_POST['dbe_marcas_en_pantalla'])) {
         return dbe_cat_ids(explode(',', (string) wp_unslash($_POST['dbe_marcas_incluidas'] ?? '')));
@@ -1239,11 +1240,9 @@ function dbe_cat_marcas_incluidas_en_panel($sitio_id) {
     return dbe_cat_ids(get_field('sitio_marcas', $sitio_id, false));
 }
 
-// Opciones de «Marcas externas»: solo las marcas de «Incluir marcas» (si está vacío, todas).
+// Opciones de «Marcas externas»: solo las marcas de «Incluir marcas» (si está vacío, ninguna).
 add_filter('acf/fields/relationship/query/key=' . DBE_CAT_CAMPO_MARCAS_EXTERNAS, function ($args, $field, $post_id) {
-    if ($marcas_incluidas = dbe_cat_marcas_incluidas_en_panel($post_id)) {
-        $args['post__in'] = $marcas_incluidas;
-    }
+    $args['post__in'] = dbe_cat_marcas_incluidas_en_panel($post_id) ?: [0];   // [0]: ninguna opción
     return $args;
 }, 10, 3);
 
@@ -1256,7 +1255,7 @@ add_filter('acf/update_value/key=' . DBE_CAT_CAMPO_MARCAS_EXTERNAS, function ($v
     } else {
         $marcas_incluidas = dbe_cat_ids(get_field('sitio_marcas', $post_id, false));
     }
-    if (!$marcas_incluidas || !$externas) return $valor;   // vacío = todas permitidas, o nada que limpiar
+    if (!$externas) return $valor;   // nada que limpiar (si «Incluir marcas» está vacío, se quitan todas)
     $quitadas = array_diff($externas, $marcas_incluidas);
     if (!$quitadas) return $valor;
     dbe_cat_aviso_admin('warning', 'Se quitaron de «Marcas externas» las marcas que no están en «Incluir marcas»: '
